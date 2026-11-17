@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b83d634658a48c478a3291aca7b0684, type: 3}
+  m_Name: Sounds SO
+  m_EditorClassIdentifier: Assembly-CSharp::SmallHedge.SoundManager.SoundsSO
+  sounds:
+  - name: 
+    volume: 0
+    mixer: {fileID: 0}
+    sounds: []
+  - name: 
+    volume: 0.128
+    mixer: {fileID: -4286238054525844577, guid: 7cc1607265b8a474c92e1c2b32f0f1d0, type: 2}
+    sounds:
+    - {fileID: 8300000, guid: 7865715aab6b2b147807bdec9f4a8ee8, type: 3}
