@@ -156,7 +156,7 @@ public class PlayerMovement : MonoBehaviour
     void PlayfootStep()
     {
 
-        Debug.Log("TESYT");
+       
 
         SoundManager.PlaySound(SoundType.footstep);
 
