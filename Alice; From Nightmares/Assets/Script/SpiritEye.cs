@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using UnityEngine.UI;
 
 public class SpiritEye : MonoBehaviour
 {
@@ -12,7 +13,28 @@ public class SpiritEye : MonoBehaviour
     [SerializeField] private Volume LeftEyeVolume;
     [SerializeField] private float TransitionSpeed;
 
+    [SerializeField] private float VisionDrainSpeed;
+    [SerializeField] private float VisionRecoverySpeed;
+    [SerializeField] private float CooldownDuration;
+
+
     
+
+
+    private float CoolDownTimer = 0f;
+    private bool isCooldown = false;
+
+    public float VisionGauge = 100f;
+
+    [Header("UI SETTING")]
+
+    [SerializeField] private Image VisionGaugeFill;
+    [SerializeField] private Color normalColor = Color.white;
+    [SerializeField] private Color cooldownColor = Color.red;
+
+
+
+
     void Start()
     {
         isLeftEye = false;
@@ -22,11 +44,77 @@ public class SpiritEye : MonoBehaviour
     void Update()
     {
 
-        float targetWeight = isLeftEye ? 2f : 0f;
+        float targetWeight = isLeftEye ? 1f : 0f;
 
         LeftEyeVolume.weight = Mathf.MoveTowards(LeftEyeVolume.weight, targetWeight, TransitionSpeed * Time.deltaTime);
 
+        UpdateVision();
+
+        if (isCooldown)
+        {
+
+            CoolDownTimer -= Time.deltaTime;
+
+            if (CoolDownTimer <= 0f)
+            {
+
+                isCooldown = false;
+
+            }
+
+            
+
+
+        }
+
         
+
+
+
+
+
+
+        float direction = isLeftEye ? -VisionDrainSpeed : VisionRecoverySpeed;
+
+        VisionGauge += direction * Time.deltaTime;
+
+        VisionGauge = Mathf.Clamp(VisionGauge, 0f, 100f);
+
+            
+        if (VisionGauge <= 0 && isLeftEye)
+        {
+
+            isLeftEye = false;
+            AmbienceManager.SetLeftEyeAmbience(false);
+            StartCooldown();
+
+            
+
+        }
+
+
+        
+
+
+        
+    }
+
+    private void StartCooldown()
+    {
+        isCooldown = true;
+        CoolDownTimer = CooldownDuration;
+
+
+    }
+
+    private void UpdateVision()
+    {
+
+        VisionGaugeFill.fillAmount = VisionGauge / 100f;
+
+        VisionGaugeFill.color = isCooldown ? cooldownColor : normalColor;
+
+
     }
 
     
@@ -36,6 +124,8 @@ public class SpiritEye : MonoBehaviour
 
     public void ShiftEye(InputAction.CallbackContext context)
     {
+
+        if (isCooldown) return;
 
         if (context.performed)
         {
@@ -62,10 +152,6 @@ public class SpiritEye : MonoBehaviour
                 AmbienceManager.SetLeftEyeAmbience(isLeftEye);
 
             }
-
-
-
-
 
 
 
