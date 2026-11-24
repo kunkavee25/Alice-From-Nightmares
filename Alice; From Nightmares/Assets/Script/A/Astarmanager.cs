@@ -1,3 +1,4 @@
+
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,17 +6,117 @@ public class Astarmanager : MonoBehaviour
 {
     public static Astarmanager instance;
 
+    [Header("Obstacle Settings")]
+    public string obstacleTag = "Collision";
+
+    [Header("Node Settings")]
+    public float maxConnectionDistance = 2f;
+
     private Node[] allNodes;
 
     private void Awake()
     {
+        if (instance != null && instance != this)
+        {
+            Debug.LogError("พบ Astarmanager มากกว่าหนึ่งตัวใน Scene");
+            enabled = false;
+            return;
+        }
+
         instance = this;
-        allNodes = FindObjectsByType<Node>();
+
+        allNodes = FindObjectsByType<Node>(
+            FindObjectsSortMode.None
+        );
+
+        ConnectAllNodes();
+
+        Debug.Log("พบ Node ทั้งหมด: " + allNodes.Length);
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this)
+            instance = null;
     }
 
     public Node[] GetAllNodes()
     {
         return allNodes;
+    }
+
+    private void ConnectAllNodes()
+    {
+        foreach (Node node in allNodes)
+        {
+            if (node != null)
+                node.connections.Clear();
+        }
+
+        for (int i = 0; i < allNodes.Length; i++)
+        {
+            Node nodeA = allNodes[i];
+
+            if (nodeA == null)
+                continue;
+
+            for (int j = i + 1; j < allNodes.Length; j++)
+            {
+                Node nodeB = allNodes[j];
+
+                if (nodeB == null)
+                    continue;
+
+                float distance = Vector2.Distance(
+                    nodeA.transform.position,
+                    nodeB.transform.position
+                );
+
+                if (distance > maxConnectionDistance)
+                    continue;
+
+                if (IsBlocked(
+                    nodeA.transform.position,
+                    nodeB.transform.position))
+                    continue;
+
+                nodeA.connections.Add(nodeB);
+                nodeB.connections.Add(nodeA);
+            }
+        }
+
+        Debug.Log("เชื่อมต่อ Node เสร็จแล้ว");
+    }
+
+    public bool HasCollisionTag(Collider2D col)
+    {
+        if (col == null)
+            return false;
+
+        Transform current = col.transform;
+
+        while (current != null)
+        {
+            if (current.CompareTag(obstacleTag))
+                return true;
+
+            current = current.parent;
+        }
+
+        return false;
+    }
+
+    public bool IsBlocked(Vector2 start, Vector2 end)
+    {
+        RaycastHit2D[] hits = Physics2D.LinecastAll(start, end);
+
+        foreach (RaycastHit2D hit in hits)
+        {
+            if (HasCollisionTag(hit.collider))
+                return true;
+        }
+
+        return false;
     }
 
     public List<Node> GeneratePath(Node start, Node end)
@@ -27,17 +128,27 @@ public class Astarmanager : MonoBehaviour
             return new List<Node>();
 
         List<Node> openSet = new List<Node>();
+        HashSet<Node> closedSet = new HashSet<Node>();
+
+        Dictionary<Node, float> gScore = new Dictionary<Node, float>();
+        Dictionary<Node, float> fScore = new Dictionary<Node, float>();
+        Dictionary<Node, Node> cameFrom = new Dictionary<Node, Node>();
 
         foreach (Node node in allNodes)
         {
-            node.g = Mathf.Infinity;
-            node.h = 0;
-            node.From = null;
+            if (node == null)
+                continue;
+
+            gScore[node] = Mathf.Infinity;
+            fScore[node] = Mathf.Infinity;
         }
 
-        start.g = 0;
+        if (!gScore.ContainsKey(start) || !gScore.ContainsKey(end))
+            return null;
 
-        start.h = Vector2.Distance(
+        gScore[start] = 0f;
+
+        fScore[start] = Vector2.Distance(
             start.transform.position,
             end.transform.position
         );
@@ -46,64 +157,76 @@ public class Astarmanager : MonoBehaviour
 
         while (openSet.Count > 0)
         {
-            int lowestF = 0;
+            int lowestIndex = 0;
 
             for (int i = 1; i < openSet.Count; i++)
             {
-                if (openSet[i].Sumf() < openSet[lowestF].Sumf())
-                {
-                    lowestF = i;
-                }
+                if (fScore[openSet[i]] < fScore[openSet[lowestIndex]])
+                    lowestIndex = i;
             }
 
-            Node currentNode = openSet[lowestF];
-            openSet.RemoveAt(lowestF);
+            Node current = openSet[lowestIndex];
+            openSet.RemoveAt(lowestIndex);
 
-            if (currentNode == end)
+            if (current == end)
+                return ReconstructPath(start, end, cameFrom);
+
+            closedSet.Add(current);
+
+            foreach (Node neighbor in current.connections)
             {
-                List<Node> path = new List<Node>();
-
-                while (currentNode != start)
-                {
-                    path.Insert(0, currentNode);
-                    currentNode = currentNode.From;
-
-                    if (currentNode == null)
-                        return null;
-                }
-
-                return path;
-            }
-
-            foreach (Node connectedNode in currentNode.connections)
-            {
-                if (connectedNode == null)
+                if (neighbor == null || closedSet.Contains(neighbor))
                     continue;
 
-                float newG = currentNode.g +
-                    Vector2.Distance(
-                        currentNode.transform.position,
-                        connectedNode.transform.position
-                    );
+                if (!gScore.ContainsKey(neighbor))
+                    continue;
 
-                if (newG < connectedNode.g)
-                {
-                    connectedNode.From = currentNode;
-                    connectedNode.g = newG;
+                float distance = Vector2.Distance(
+                    current.transform.position,
+                    neighbor.transform.position
+                );
 
-                    connectedNode.h = Vector2.Distance(
-                        connectedNode.transform.position,
-                        end.transform.position
-                    );
+                float tentativeG = gScore[current] + distance;
 
-                    if (!openSet.Contains(connectedNode))
-                    {
-                        openSet.Add(connectedNode);
-                    }
-                }
+                if (tentativeG >= gScore[neighbor])
+                    continue;
+
+                cameFrom[neighbor] = current;
+                gScore[neighbor] = tentativeG;
+
+                float heuristic = Vector2.Distance(
+                    neighbor.transform.position,
+                    end.transform.position
+                );
+
+                fScore[neighbor] = tentativeG + heuristic;
+
+                if (!openSet.Contains(neighbor))
+                    openSet.Add(neighbor);
             }
         }
 
         return null;
+    }
+
+    private List<Node> ReconstructPath(
+        Node start,
+        Node end,
+        Dictionary<Node, Node> cameFrom)
+    {
+        List<Node> result = new List<Node>();
+        Node current = end;
+
+        while (current != start)
+        {
+            result.Insert(0, current);
+
+            if (!cameFrom.TryGetValue(current, out Node previous))
+                return null;
+
+            current = previous;
+        }
+
+        return result;
     }
 }
