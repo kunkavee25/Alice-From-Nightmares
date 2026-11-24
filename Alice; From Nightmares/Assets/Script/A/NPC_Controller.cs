@@ -86,7 +86,7 @@ public class NPC_Controller : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
         if (Astarmanager.instance == null)
         {
-            Debug.LogError("ไม่พบ Astarmanager ใน Scene");
+            Debug.LogError("no Astarmanager");
             enabled = false;
             return;
         }
@@ -96,7 +96,7 @@ public class NPC_Controller : MonoBehaviour
 
         if (currentNode == null)
         {
-            Debug.LogError("NPC ไม่พบ Node ใน Scene");
+            Debug.LogError("no npcnode");
             enabled = false;
             return;
         }
@@ -267,7 +267,7 @@ public class NPC_Controller : MonoBehaviour
 
     if (currentNode == null)
     {
-        Debug.LogWarning("ไม่พบ Node ใกล้ NPC");
+        
         isGoingToKickHiddenPlayer = false;
         return;
     }
@@ -279,14 +279,14 @@ public class NPC_Controller : MonoBehaviour
 
     if (newPath == null)
     {
-        Debug.LogWarning("NPC ไม่พบเส้นทางไปยัง Player ที่ซ่อนอยู่");
+        
         isGoingToKickHiddenPlayer = false;
         return;
     }
 
     path = newPath;
 
-    Debug.Log("NPC กำลังเดินไปยัง Node ของ Player: " + hiddenPlayerNode.name);
+    
 
     if (path.Count == 0)
         CompleteHiddenPlayerKick();
@@ -350,7 +350,7 @@ public class NPC_Controller : MonoBehaviour
 
         ResetScan();
 
-        Debug.Log("NPC เริ่มไล่ตาม Player");
+        Debug.Log("NPC ไล่ Player");
     }
 
     private void EnterSearch()
@@ -367,7 +367,7 @@ public class NPC_Controller : MonoBehaviour
 
         ResetScan();
 
-        Debug.Log("NPC เริ่มค้นหา Player");
+        Debug.Log("NPC หา Player");
     }
 
     private void EnterSearchAtNode(Node targetNode)
@@ -391,7 +391,7 @@ public class NPC_Controller : MonoBehaviour
             searchTargetNode = null;
         }
 
-        Debug.Log("NPC กำลังไปค้นหาตำแหน่งสุดท้ายของ Player");
+        Debug.Log("NPC หาตำแหน่งสุดท้ายของ Player");
     }
 
 
@@ -451,7 +451,7 @@ public class NPC_Controller : MonoBehaviour
 
         if (startNode == null)
         {
-            Debug.LogWarning("Patrol: ไม่พบ Node ใกล้ NPC");
+            Debug.LogWarning("ไม่พบ Node ใกล้ NPC");
             return;
         }
 
@@ -495,9 +495,7 @@ public class NPC_Controller : MonoBehaviour
 
         path.Clear();
 
-        Debug.LogWarning(
-            "Patrol: ไม่พบ Node ที่สามารถเดินทางไปถึงได้"
-        );
+        
     }
 
     private void BeginPatrolWait()
@@ -517,7 +515,7 @@ public class NPC_Controller : MonoBehaviour
 
     private void UpdateChase()
 {
-    // ภารกิจพิเศษ: เดินไปเตะ Player ออกจากตู้
+    
     if (isGoingToKickHiddenPlayer)
     {
         if (path.Count > 0)
@@ -561,9 +559,7 @@ public class NPC_Controller : MonoBehaviour
     {
         path.Clear();
 
-        Debug.LogWarning(
-            "Chase: ไม่พบเส้นทางไปยัง " + targetNode.name
-        );
+        
     }
 
     chaseTargetNode = targetNode;
@@ -636,7 +632,7 @@ public class NPC_Controller : MonoBehaviour
             searchRotationSpeed,
             searchRotationAngle))
         {
-            Debug.Log("ค้นหา Player ไม่พบ กลับไป Patrol");
+            Debug.Log("return to patrol");
             EnterPatrol();
         }
     }
@@ -773,7 +769,7 @@ public class NPC_Controller : MonoBehaviour
             SetPathToNode(hiddenPlayerNode))
             return;
 
-        Debug.LogWarning("NPC ไม่สามารถเดินทางไปยังตู้ได้");
+        Debug.LogWarning("NPC ไปตู้ไม่ได้");
 
         isGoingToKickHiddenPlayer = false;
         return;

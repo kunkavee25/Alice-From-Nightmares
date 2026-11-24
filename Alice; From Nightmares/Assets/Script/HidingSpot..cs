@@ -52,7 +52,7 @@ public class HidingSpot : MonoBehaviour
             exitPosition == null)
         {
             Debug.LogWarning(
-                "HidingSpot: กรุณากำหนด References ให้ครบ"
+                "Reference ไม่ครบ"
             );
             return;
         }

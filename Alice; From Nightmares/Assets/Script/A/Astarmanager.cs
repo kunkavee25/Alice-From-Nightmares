@@ -18,7 +18,7 @@ public class Astarmanager : MonoBehaviour
     {
         if (instance != null && instance != this)
         {
-            Debug.LogError("พบ Astarmanager มากกว่าหนึ่งตัวใน Scene");
+            
             enabled = false;
             return;
         }
@@ -31,7 +31,7 @@ public class Astarmanager : MonoBehaviour
 
         ConnectAllNodes();
 
-        Debug.Log("พบ Node ทั้งหมด: " + allNodes.Length);
+        Debug.Log(allNodes.Length);
     }
 
     private void OnDestroy()
@@ -85,7 +85,7 @@ public class Astarmanager : MonoBehaviour
             }
         }
 
-        Debug.Log("เชื่อมต่อ Node เสร็จแล้ว");
+        
     }
 
     public bool HasCollisionTag(Collider2D col)
