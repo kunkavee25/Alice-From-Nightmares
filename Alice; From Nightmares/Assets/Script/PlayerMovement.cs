@@ -63,16 +63,25 @@ public class PlayerMovement : MonoBehaviour
     void Update()
     {
 
+        if (moveInput != Vector2.zero)
+        {
+            animator.SetFloat("LastInputX", moveInput.x);
+            animator.SetFloat("LastInputY", moveInput.y);
+        }
+
         if (PauseController.IsGamePaused)
         {
             if (rb.linearVelocity!= Vector2.zero)
             {
 
-                moveInput = Vector2.zero;
+                
 
-                rb.linearVelocity = Vector2.zero;
+                
                 StopAnimations();
                 Stopfootstep();
+
+                rb.linearVelocity = Vector2.zero;
+                moveInput = Vector2.zero;
             }
 
             return;
@@ -100,8 +109,7 @@ public class PlayerMovement : MonoBehaviour
     void StopAnimations()
     {
         animator.SetBool("IsWalking", false);
-        animator.SetFloat("LastInputX", moveInput.x);
-        animator.SetFloat("LastInputY", moveInput.y);
+        
 
 
     }

@@ -9,7 +9,7 @@ public class Stair : MonoBehaviour
     [SerializeField] GameObject Player;
     [SerializeField] private float CooldownDuration;
 
-    private float CoolDownTimer = 0f;
+    private static float CoolDownTimer = 0f;
     private bool isCooldown = false;
 
 
@@ -22,45 +22,60 @@ public class Stair : MonoBehaviour
     void Update()
     {
 
-        if (isCooldown)
+        
+        if (CoolDownTimer > 0)
         {
 
             CoolDownTimer -= Time.deltaTime;
 
-            if (CoolDownTimer <= 0f)
-            {
-
-                isCooldown = false;
-
-            }
-
-
-
-
         }
 
 
-    }
+
+
+    } 
 
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
 
-        
 
-        if (isCooldown) return;
+        if (CoolDownTimer > 0f) return;
+        
 
         if (collision.GetComponent<PlayerMovement>() != null)
         {
 
-            Player.transform.position = destination.transform.position;
+            
+            
+
+            
 
             StartCooldown();
+
+            FadeTransition();
 
 
 
         }
         
+
+
+
+    }
+
+
+    async void FadeTransition()
+    {
+        PauseController.SetPause(true);
+        await ScreenFader.instance.FadeOut();
+
+
+
+        Player.transform.position = destination.transform.position;
+        await ScreenFader.instance.FadeIn();
+        PauseController.SetPause(false);
+
 
 
 
@@ -68,7 +83,7 @@ public class Stair : MonoBehaviour
 
     private void StartCooldown()
     {
-        isCooldown = true;
+        
         CoolDownTimer = CooldownDuration;
 
 
