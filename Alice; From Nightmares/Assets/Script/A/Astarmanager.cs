@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -45,6 +44,28 @@ public class Astarmanager : MonoBehaviour
         return allNodes;
     }
 
+    public Node GetNearestStartNode(string targetSet, Vector3 position, float searchRadius)
+    {
+        Node nearestNode = null;
+        float shortestDistance = Mathf.Infinity;
+
+        foreach (Node node in allNodes)
+        {
+            if (node == null || node.nodeSet != targetSet || !node.isStartNode)
+                continue;
+
+            float distance = Vector2.Distance(position, node.transform.position);
+
+            if (distance > searchRadius || distance >= shortestDistance)
+                continue;
+
+            shortestDistance = distance;
+            nearestNode = node;
+        }
+
+        return nearestNode;
+    }
+
     private void ConnectAllNodes()
     {
         foreach (Node node in allNodes)
@@ -64,7 +85,7 @@ public class Astarmanager : MonoBehaviour
             {
                 Node nodeB = allNodes[j];
 
-                if (nodeB == null)
+                if (nodeB == null || nodeA.nodeSet != nodeB.nodeSet)
                     continue;
 
                 float distance = Vector2.Distance(
@@ -122,6 +143,9 @@ public class Astarmanager : MonoBehaviour
     public List<Node> GeneratePath(Node start, Node end)
     {
         if (start == null || end == null)
+            return null;
+
+        if (start.nodeSet != end.nodeSet)
             return null;
 
         if (start == end)

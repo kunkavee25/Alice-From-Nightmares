@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -18,6 +17,12 @@ public class NPC_Controller : MonoBehaviour
     public float patrolSpeed = 2f;
     public float chaseSpeed = 4f;
 
+    [Header("Node Set")]
+    public string nodeSet = "Default";
+
+    [Header("Chase")]
+    public bool alwaysChase = false;
+
     [Header("Field Of View")]
     public Transform player;
     public float viewDistance = 5f;
@@ -26,6 +31,7 @@ public class NPC_Controller : MonoBehaviour
     public float viewAngle = 90f;
 
     [Header("FOV Visual")]
+    public bool showFOV = true;
     public Material fovMaterial;
     public Color fovColor = new Color(1f, 1f, 0f, 0.2f);
 
@@ -34,7 +40,6 @@ public class NPC_Controller : MonoBehaviour
 
     public int fovSortingOrder = 5;
 
-    [Header("Chase")]
     public float lostPlayerTime = 5f;
 
     [Header("Search Rotation")]
@@ -74,6 +79,7 @@ public class NPC_Controller : MonoBehaviour
 
     private bool isPlayerHidden;
     private bool isGoingToKickHiddenPlayer;
+    public bool IsPlayerHidden => isPlayerHidden;
 
     private Quaternion scanStartRotation;
 
@@ -81,7 +87,7 @@ public class NPC_Controller : MonoBehaviour
     private MeshRenderer fovRenderer;
     private Material runtimeMaterial;
 
-    private void Start()
+    protected virtual void Start()
     {   
         spriteRenderer = GetComponent<SpriteRenderer>();
         if (Astarmanager.instance == null)
@@ -91,7 +97,7 @@ public class NPC_Controller : MonoBehaviour
             return;
         }
 
-        if (currentNode == null)
+        if (currentNode == null || currentNode.nodeSet != nodeSet)
             currentNode = GetNearestNode(transform.position);
 
         if (currentNode == null)
@@ -105,7 +111,7 @@ public class NPC_Controller : MonoBehaviour
         ChoosePatrolPath();
     }
 
-    private void Update()
+    protected virtual void Update()
     {    
         if (spiritEye != null && spriteRenderer != null)
     {
@@ -116,29 +122,39 @@ public class NPC_Controller : MonoBehaviour
         if (Astarmanager.instance == null)
             return;
 
-        if (player == null && currentState != AIState.Patrol)
+        if (player == null && currentState != AIState.Patrol && !alwaysChase)
             EnterPatrol();
 
         UpdateFOVVisual();
 
-        // ไม่ตรวจจับ Player ขณะที่ซ่อนอยู่
-        if (!isPlayerHidden)
+        
+        if (!isPlayerHidden && player != null)
         {
-            bool canSeePlayer = CanSeePlayerNow();
-
-            if (canSeePlayer)
+            if (alwaysChase)
             {
                 if (currentState != AIState.Chase)
                     EnterChase();
 
                 lostTimer = 0f;
             }
-            else if (currentState == AIState.Chase)
+            else
             {
-                lostTimer += Time.deltaTime;
+                bool canSeePlayer = CanSeePlayerNow();
 
-                if (lostTimer >= lostPlayerTime)
-                    EnterSearch();
+                if (canSeePlayer)
+                {
+                    if (currentState != AIState.Chase)
+                        EnterChase();
+
+                    lostTimer = 0f;
+                }
+                else if (currentState == AIState.Chase)
+                {
+                    lostTimer += Time.deltaTime;
+
+                    if (lostTimer >= lostPlayerTime)
+                        EnterSearch();
+                }
             }
         }
 
@@ -178,7 +194,7 @@ public class NPC_Controller : MonoBehaviour
 
         foreach (Node node in nodes)
         {
-            if (node == null)
+            if (node == null || node.nodeSet != nodeSet)
                 continue;
 
             float distance = Vector2.Distance(
@@ -196,6 +212,67 @@ public class NPC_Controller : MonoBehaviour
         return nearestNode;
     }
 
+    public bool ChangeNodeSet(string newSet, float searchRadius)
+    {
+        if (string.IsNullOrWhiteSpace(newSet) ||
+            Astarmanager.instance == null ||
+            isPlayerHidden ||
+            isGoingToKickHiddenPlayer)
+            return false;
+
+        Node startNode = Astarmanager.instance.GetNearestStartNode(
+            newSet,
+            transform.position,
+            searchRadius
+        );
+
+        if (startNode == null)
+            return false;
+
+        nodeSet = newSet;
+
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+
+        if (rb != null)
+            rb.position = startNode.transform.position;
+        else
+            transform.position = startNode.transform.position;
+
+        currentNode = startNode;
+
+        if (alwaysChase || currentState == AIState.Chase)
+            EnterChase();
+        else if (currentState == AIState.Patrol)
+            EnterPatrol();
+        else
+            EnterSearch();
+
+        return true;
+    }
+
+    public bool TeleportToNode(Node targetNode)
+    {
+        if (targetNode == null ||
+            targetNode.nodeSet != nodeSet ||
+            isPlayerHidden ||
+            isGoingToKickHiddenPlayer)
+            return false;
+
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+
+        if (rb != null)
+            rb.position = targetNode.transform.position;
+        else
+            transform.position = targetNode.transform.position;
+
+        currentNode = targetNode;
+        path.Clear();
+        chaseTargetNode = null;
+
+        EnterChase();
+        return true;
+    }
+
     public void SetPlayerHidden(
         HidingSpot hidingSpot,
         bool hidden,
@@ -203,24 +280,30 @@ public class NPC_Controller : MonoBehaviour
         Node lastKnownNode)
     {
         if (hidden)
-        {
-            isPlayerHidden = true;
-            activeHidingSpot = hidingSpot;
-            hiddenPlayerNode = lastKnownNode;
+{
+    isPlayerHidden = true;
+    activeHidingSpot = hidingSpot;
+    hiddenPlayerNode = lastKnownNode;
 
-            // NPC เห็น Player ก่อนเข้าตู้
-            if (wasSeenWhenHiding)
-            {
-                BeginHiddenPlayerKick();
-            }
-            // Player ถูก Chase แต่ NPC ไม่เห็นตอนเข้าตู้
-            else if (currentState == AIState.Chase)
-            {
-                EnterSearchAtNode(lastKnownNode);
-            }
+    
+    if (alwaysChase)
+    {
+        EnterPatrol();
+        Debug.Log("Seeker: Player ซ่อนตัวแล้ว กลับไป Patrol");
+        return;
+    }
 
-            return;
-        }
+    if (wasSeenWhenHiding)
+    {
+        BeginHiddenPlayerKick();
+    }
+    else if (currentState == AIState.Chase)
+    {
+        EnterSearchAtNode(lastKnownNode);
+    }
+
+    return;
+}
 
         isPlayerHidden = false;
 
@@ -462,11 +545,11 @@ public class NPC_Controller : MonoBehaviour
 
         foreach (Node node in nodes)
         {
-            if (node != null && node != startNode)
+            if (node != null && node != startNode && node.nodeSet == nodeSet)
                 availableNodes.Add(node);
         }
 
-        // สุ่มลำดับ Node ที่จะเลือก
+        
         for (int i = availableNodes.Count - 1; i > 0; i--)
         {
             int randomIndex = Random.Range(0, i + 1);
@@ -900,8 +983,13 @@ public class NPC_Controller : MonoBehaviour
 
     private void UpdateFOVVisual()
     {
-        if (fovMesh == null || fovRenderer == null)
-            return;
+    if (fovRenderer == null)
+        return;
+
+    fovRenderer.enabled = showFOV;
+
+    if (!showFOV || fovMesh == null)
+        return;
 
         int segments = Mathf.Max(3, fovSegments);
 
@@ -969,7 +1057,7 @@ public class NPC_Controller : MonoBehaviour
     }
 
 
-    private void OnDestroy()
+    protected virtual void OnDestroy()
     {
         if (fovMesh != null)
             Destroy(fovMesh);
@@ -978,7 +1066,7 @@ public class NPC_Controller : MonoBehaviour
             Destroy(runtimeMaterial);
     }
 
-    private void OnDrawGizmosSelected()
+    protected virtual void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
 

@@ -5,7 +5,7 @@ public class HidingSpot : MonoBehaviour
 {
     [Header("References")]
     public Transform player;
-    public NPC_Controller npc;
+    public NPC_Controller[] npcs;
     public Behaviour playerMovement;
     public Rigidbody2D playerRigidbody;
 
@@ -43,65 +43,74 @@ public class HidingSpot : MonoBehaviour
     }
 
     private void TryEnterHiding()
+{
+    if (isHidden)
+        return;
+
+    if (hidePosition == null || exitPosition == null)
     {
-        if (isHidden)
-            return;
-
-        if (npc == null ||
-            hidePosition == null ||
-            exitPosition == null)
-        {
-            Debug.LogWarning(
-                "Reference ไม่ครบ"
-            );
-            return;
-        }
-
-
-        bool wasSeen = npc.CanSeePlayerNow();
-
-
-        Node lastKnownNode = npc.GetNearestNode(player.position);
-
-        Debug.Log(
-            "Player เข้าตู้ | NPC เห็น Player: " + wasSeen +
-            " | Last Node: " +
-            (lastKnownNode != null ? lastKnownNode.name : "ไม่มี")
-        );
-
-        MovePlayerTo(hidePosition);
-
-        if (playerMovement != null)
-            playerMovement.enabled = false;
-
-        isHidden = true;
-
-        npc.SetPlayerHidden(
-            this,
-            true,
-            wasSeen,
-            lastKnownNode
-        );
-
-        Debug.Log("Player ซ่อนตัวในตู้");
+        Debug.LogWarning("Reference ไม่ครบ");
+        return;
     }
 
-    private void ExitHiding(bool notifyNPC)
+    
+    bool[] wasSeen = new bool[npcs.Length];
+    Node[] lastKnownNodes = new Node[npcs.Length];
+
+    for (int i = 0; i < npcs.Length; i++)
     {
-        if (!isHidden)
-            return;
+        if (npcs[i] == null)
+            continue;
 
+        wasSeen[i] = npcs[i].CanSeePlayerNow();
+        lastKnownNodes[i] = npcs[i].GetNearestNode(player.position);
+    }
 
-        MovePlayerTo(exitPosition);
+    MovePlayerTo(hidePosition);
 
+    if (playerMovement != null)
+        playerMovement.enabled = false;
 
-        if (playerMovement != null)
-            playerMovement.enabled = true;
+    isHidden = true;
 
-        isHidden = false;
+    
+    for (int i = 0; i < npcs.Length; i++)
+    {
+        if (npcs[i] == null)
+            continue;
 
-        if (notifyNPC && npc != null)
+        npcs[i].SetPlayerHidden(
+            this,
+            true,
+            wasSeen[i],
+            lastKnownNodes[i]
+        );
+
+        Debug.Log("ส่งคำสั่งเข้าตู้ให้ NPC: " + npcs[i].name);
+    }
+
+    Debug.Log("Player ซ่อนตัวในตู้");
+}
+
+    private void ExitHiding(bool notifyNPC)
+{
+    if (!isHidden)
+        return;
+
+    MovePlayerTo(exitPosition);
+
+    if (playerMovement != null)
+        playerMovement.enabled = true;
+
+    isHidden = false;
+
+    if (notifyNPC)
+    {
+        foreach (NPC_Controller npc in npcs)
         {
+            if (npc == null)
+                continue;
+
             npc.SetPlayerHidden(
                 this,
                 false,
@@ -109,9 +118,10 @@ public class HidingSpot : MonoBehaviour
                 null
             );
         }
-
-        Debug.Log("Player ออกจากตู้");
     }
+
+    Debug.Log("Player ออกจากตู้");
+}
 
     private void MovePlayerTo(Transform target)
     {
@@ -129,7 +139,7 @@ public class HidingSpot : MonoBehaviour
 
     public void ForcePlayerOut()
     {
-        ExitHiding(false);
+        ExitHiding(true);
     }
 
     public bool IsHidden()
