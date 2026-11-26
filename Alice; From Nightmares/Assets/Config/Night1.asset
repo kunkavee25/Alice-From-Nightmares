@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NightConfig
   nightNumber: 1
   duration: 300
+  nightCycle: 1
   activeGhosts: []
   isBossNight: 0

@@ -31,6 +31,8 @@ public class DialogueLines
 public class Dialogue
 {
 
+    public bool isFloatingDialogue;
+
     public List<DialogueLines> dialologueLines = new List<DialogueLines>();
 
     public UnityEvent onDialogueFinished;

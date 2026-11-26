@@ -5,6 +5,7 @@ public class NightConfig : ScriptableObject
 {
     public int nightNumber;
     public float duration = 300f;
+    public int nightCycle;
     public GameObject[] activeGhosts;
     public bool isBossNight;
 

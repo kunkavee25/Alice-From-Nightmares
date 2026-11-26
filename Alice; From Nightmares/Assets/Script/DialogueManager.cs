@@ -32,6 +32,9 @@ public class DialogueManager : MonoBehaviour
     public bool isFloatDialogue = false;
 
     private Dialogue currentDialogue;
+
+    private System.Action onFinished;
+
     //public Animator animator;
 
     void Awake()
@@ -54,14 +57,27 @@ public class DialogueManager : MonoBehaviour
 
     }
 
-    public void StartDialogue(Dialogue dialogue)
+    public void StartDialogue(Dialogue dialogue , System.Action onComplete = null)
     {
 
         Debug.Log("Start Dialogue");
+        Debug.Log($"Starting dialogue on {gameObject.name}, ID: {GetEntityId()}");
+
+        Debug.LogWarning(
+        $"StartDialogue called with {dialogue.dialologueLines.Count} lines\n" +
+            System.Environment.StackTrace
+         );
+
+        onFinished = onComplete;
+        
 
         currentDialogue = dialogue;
+        isFloatDialogue = dialogue.isFloatingDialogue;
 
         isDialoguesActive = true;
+
+        Debug.Log($"START: ID={GetEntityId()}, Active={isDialoguesActive}");
+
         canAdvanceDialogue = false;
         DialoguePanel.alpha = 1;
 
@@ -82,6 +98,11 @@ public class DialogueManager : MonoBehaviour
         
 
         Debug.Log("Queue after enqueue = " + lines.Count);
+
+        Debug.Log($"START: ID={GetEntityId()}, " +
+          $"Active={isDialoguesActive}, " +
+          $"Queue={lines.Count}");
+
 
         DisplayNextDialogueLines();
 
@@ -105,6 +126,27 @@ public class DialogueManager : MonoBehaviour
         DisplayNextDialogueLines();
 
         
+    }
+
+    public void OnAdvanceDialogue(InputAction.CallbackContext context)
+    {
+        Debug.Log($"Dialogue input: {context.phase}");
+        
+
+        if (!context.performed) return;
+
+        Debug.Log($"INPUT: ID={GetEntityId()}, " +
+              $"Active={isDialoguesActive}, " +
+              $"CanAdvance={canAdvanceDialogue}, " +
+              $"Queue={lines.Count}");
+
+        Debug.Log($"Active: {isDialoguesActive}");
+        Debug.Log($"Can advance: {canAdvanceDialogue}");
+
+        if (!isDialoguesActive) return;
+        if (!canAdvanceDialogue) return;
+
+        DisplayNextDialogueLines();
     }
 
     public void DisplayNextDialogueLines()
@@ -209,7 +251,7 @@ public class DialogueManager : MonoBehaviour
         foreach (char letter in dialogueLine.line.ToCharArray())
         {
 
-            dialoguesArea.text += letter;
+            targetArea.text += letter;
             yield return new WaitForSeconds(typingSpeed);
 
         }
@@ -226,10 +268,11 @@ public class DialogueManager : MonoBehaviour
     void EndDialogue()
     {
         Debug.Log("End Dialogue");
+        Debug.Log($"END: ID={GetEntityId()}");
         DialoguePanel.alpha = 0;
         canAdvanceDialogue = false;
         isDialoguesActive = false;
-        PauseController.SetPause(false);
+        //PauseController.SetPause(false);
         //animator.Play("hide");
 
 
@@ -240,8 +283,15 @@ public class DialogueManager : MonoBehaviour
 
     private System.Collections.IEnumerator InvokeDialogueFinishedRoutine()
     {
-        yield return null; // Wait 1 frame until all current OnInteract events finish processing
+
+        var finishedDialogue = currentDialogue;
+        var callback = onFinished;
+
+        onFinished = null;
+
+        yield return null;
         currentDialogue?.onDialogueFinished?.Invoke();
+        callback?.Invoke();
     }
 
 

@@ -38,17 +38,17 @@ public class ScreenFader : MonoBehaviour
 
     }
 
-    async Task Fade(float targetTransparency)
+    async Task Fade(float targetTransparency, float duration)
     {
 
         float start = canvasGroup.alpha, t = 0;
 
 
-        while (t < fadeDuration)
+        while (t < duration)
         {
 
             t += Time.deltaTime;
-            canvasGroup.alpha = Mathf.Lerp(start, targetTransparency, t / fadeDuration);
+            canvasGroup.alpha = Mathf.Lerp(start, targetTransparency, t / duration);
 
             await Task.Yield();
 
@@ -59,20 +59,20 @@ public class ScreenFader : MonoBehaviour
 
     }
 
-    public async Task FadeOut()
+    public async Task FadeOut(float? duration = null)
     {
 
-        await Fade(1);
+        await Fade(1,duration ?? fadeDuration);
         SetDamping(Vector3.zero);
 
 
 
     }
 
-    public async Task FadeIn()
+    public async Task FadeIn(float? duration = null)
     {
 
-        await Fade(0);
+        await Fade(0, duration ?? fadeDuration);
         SetDamping(originalDamping);
 
 

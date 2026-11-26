@@ -18,6 +18,7 @@ MonoBehaviour:
   - textIntro: 
     diaryCg: {fileID: 0}
   dialogue:
+    isFloatingDialogue: 1
     dialologueLines:
     - character:
         name: 

@@ -34,8 +34,8 @@ public class AmbienceManager : MonoBehaviour
 
         if (preset == null) return;
 
-        
 
+        Debug.Log("Where is this");
 
         
 

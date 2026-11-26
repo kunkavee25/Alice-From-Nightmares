@@ -25,12 +25,15 @@ namespace SmallHedge.SoundManager
 
         public static void PlaySound(SoundType sound, AudioSource source = null, float volume = 1)
         {
+
+            if (sound == SoundType.None) return;
+
             SoundList soundList = instance.SO.sounds[(int)sound];
             AudioClip[] clips = soundList.sounds;
             AudioClip randomClip = clips[UnityEngine.Random.Range(0, clips.Length)];
 
 
-            if (sound == SoundType.None) return;
+            
 
             if (source)
             {
