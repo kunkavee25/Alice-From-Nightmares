@@ -1,0 +1,248 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+using System.Collections.Generic;
+using System;
+using System.Collections;
+using UnityEngine.InputSystem;
+using SmallHedge.SoundManager;
+
+public class DialogueManager : MonoBehaviour
+{
+
+    public static DialogueManager Instance;
+
+    public Image characterIcon;
+    public TextMeshProUGUI characterName;
+    public TextMeshProUGUI dialoguesArea;
+    public TextMeshProUGUI floatingDialogueArea;
+
+    private Queue<DialogueLines> lines;
+
+    public CanvasGroup DialoguePanel;
+
+    public Image Portrait;
+
+    private bool canAdvanceDialogue;
+
+    public bool isDialoguesActive = false;
+    public float typingSpeed = 0.3f;
+
+    public bool isFloatDialogue = false;
+
+    private Dialogue currentDialogue;
+    //public Animator animator;
+
+    void Awake()
+    {
+        
+        if (Instance == null)
+        {
+
+            Instance = this;
+
+        }
+        else
+        {
+            Destroy(gameObject);
+
+        }
+
+        lines = new Queue<DialogueLines>();
+
+
+    }
+
+    public void StartDialogue(Dialogue dialogue)
+    {
+
+        Debug.Log("Start Dialogue");
+
+        currentDialogue = dialogue;
+
+        isDialoguesActive = true;
+        canAdvanceDialogue = false;
+        DialoguePanel.alpha = 1;
+
+        ApplyDialogueModeUI();
+
+        PauseController.SetPause(true);
+
+        lines.Clear();
+
+
+
+        foreach (DialogueLines dialogueline in dialogue.dialologueLines)
+        {
+
+            lines.Enqueue(dialogueline);
+        }
+
+        
+
+        Debug.Log("Queue after enqueue = " + lines.Count);
+
+        DisplayNextDialogueLines();
+
+        StartCoroutine(EnableDialogueInput());
+
+
+    }
+
+    public void onInteract(InputAction.CallbackContext context)
+    {
+
+        Debug.Log("E pressed");
+
+        if (!context.performed) return;
+
+        if (!isDialoguesActive) return;
+
+        if (!canAdvanceDialogue) return;
+
+        
+        DisplayNextDialogueLines();
+
+        
+    }
+
+    public void DisplayNextDialogueLines()
+    {
+        Debug.Log("Queue before dequeue = " + lines.Count);
+
+        if (lines.Count == 0)
+        {
+
+            EndDialogue();
+
+            return;
+
+
+        }
+
+        
+
+        DialogueLines currentLine = lines.Dequeue();
+
+        SoundManager.PlaySound(currentLine.sfx);
+
+        UpdateCharacterUI(currentLine);
+
+        Debug.Log("Showing: " + currentLine.line);
+
+        
+
+        StopAllCoroutines();
+
+        StartCoroutine(TypeSentence(currentLine));
+
+
+
+
+    }
+
+    private void ApplyDialogueModeUI()
+    {
+        bool showSpeakerInfo = !isFloatDialogue;
+
+        if (characterIcon != null)
+            characterIcon.gameObject.SetActive(showSpeakerInfo);
+
+        if (Portrait != null)
+            Portrait.gameObject.SetActive(showSpeakerInfo);
+
+        if (characterName != null)
+            characterName.gameObject.SetActive(showSpeakerInfo);
+    }
+
+    private void UpdateCharacterUI(DialogueLines currentLine)
+    {
+        if (isFloatDialogue)
+        {
+            if (characterIcon != null) characterIcon.gameObject.SetActive(false);
+            if (Portrait != null) Portrait.gameObject.SetActive(false);
+            if (characterName != null) characterName.gameObject.SetActive(false);
+            return;
+        }
+
+        if (currentLine.character.icon != null)
+        {
+            if (Portrait != null)
+            {
+                Portrait.gameObject.SetActive(true);
+                Portrait.enabled = true;
+                Portrait.sprite = currentLine.character.icon;
+            }
+        }
+        else
+        {
+            if (Portrait != null)
+                Portrait.enabled = false;
+        }
+
+        if (characterIcon != null)
+        {
+            characterIcon.gameObject.SetActive(true);
+            characterIcon.sprite = currentLine.character.icon;
+        }
+
+        if (characterName != null)
+        {
+            characterName.gameObject.SetActive(true);
+            characterName.text = currentLine.character.name;
+        }
+    }
+
+    private TextMeshProUGUI GetActiveTextArea()
+    {
+        return isFloatDialogue ? floatingDialogueArea : dialoguesArea;
+    }
+    IEnumerator TypeSentence(DialogueLines dialogueLine)
+    {
+
+        TextMeshProUGUI targetArea = GetActiveTextArea();
+        if (targetArea == null) yield break;
+
+        targetArea.text = "";
+
+        foreach (char letter in dialogueLine.line.ToCharArray())
+        {
+
+            dialoguesArea.text += letter;
+            yield return new WaitForSeconds(typingSpeed);
+
+        }
+
+
+    }
+
+    IEnumerator EnableDialogueInput()
+    {
+        yield return null; 
+        canAdvanceDialogue = true;
+    }
+
+    void EndDialogue()
+    {
+        Debug.Log("End Dialogue");
+        DialoguePanel.alpha = 0;
+        canAdvanceDialogue = false;
+        isDialoguesActive = false;
+        PauseController.SetPause(false);
+        //animator.Play("hide");
+
+
+        StartCoroutine(InvokeDialogueFinishedRoutine());
+
+
+    }
+
+    private System.Collections.IEnumerator InvokeDialogueFinishedRoutine()
+    {
+        yield return null; // Wait 1 frame until all current OnInteract events finish processing
+        currentDialogue?.onDialogueFinished?.Invoke();
+    }
+
+
+}

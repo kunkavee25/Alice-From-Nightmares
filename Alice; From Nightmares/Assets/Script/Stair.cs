@@ -3,14 +3,14 @@ using UnityEngine;
 public class Stair : MonoBehaviour
 {
 
-    private bool isTrigger = false;
+    
 
     [SerializeField] GameObject destination;
     [SerializeField] GameObject Player;
     [SerializeField] private float CooldownDuration;
 
     private static float CoolDownTimer = 0f;
-    private bool isCooldown = false;
+    
 
 
     void Start()
