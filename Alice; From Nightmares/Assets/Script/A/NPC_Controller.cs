@@ -391,7 +391,7 @@ private void CompleteAutomaticLayerChange(Node transitionNode)
     if (destinations.Count == 0)
     {
         Debug.LogWarning(
-            "ไม่พบ Node ปลายทางของจุดเปลี่ยนชั้น: " + transitionNode.name
+            "ไม่พบ Node จุดเปลี่ยนชั้น: " + transitionNode.name
         );
         return;
     }
@@ -441,7 +441,7 @@ private void CompleteAutomaticLayerChange(Node transitionNode)
     else
         EnterPatrol();
 
-    Debug.Log("NPC เปลี่ยนชั้นไปยัง: " + nodeSet);
+    Debug.Log("NPC เปลี่ยนชั้นไป: " + nodeSet);
 }
 
 

@@ -1,6 +1,17 @@
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Night Config")]
+
+
+[System.Serializable]
+public class GhostSpawnConfig
+{
+    public GameObject ghostPrefab;
+    public float spawnDelay;
+
+    public float PainterDelay;
+}
+
 public class NightConfig : ScriptableObject
 {
     public int nightNumber;
@@ -8,6 +19,12 @@ public class NightConfig : ScriptableObject
     public int nightCycle;
     public GameObject[] activeGhosts;
     public bool isBossNight;
+
+    public GhostSpawnConfig[] ghosts;
+
+    [Header("Special Ghosts")]
+    public bool enablePainter;
+    public bool enableDoll;
 
 
 

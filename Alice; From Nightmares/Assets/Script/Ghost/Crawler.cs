@@ -34,7 +34,7 @@ public class Crawler : NPC_Controller
 
         if (player == null || Astarmanager.instance == null)
         {
-            Debug.LogError("Crawler: ต้องกำหนด Player และ Astarmanager");
+            Debug.LogError("กำหนด Player และ Astarmanager");
             enabled = false;
             return;
         }

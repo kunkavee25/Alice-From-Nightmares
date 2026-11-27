@@ -12,7 +12,7 @@ public class Wanderer : NPC_Controller
 
     protected override void Start()
     {
-        alwaysChase = false;
+        alwaysChase = true;
         base.Start();
     }
 

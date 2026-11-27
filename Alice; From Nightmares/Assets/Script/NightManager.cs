@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -16,6 +18,18 @@ public class NightManager : MonoBehaviour
 
     private int currentNightNumber;
     private int currentCycleNumber;
+
+    private List<GameObject> activeGhosts = new();
+    private Coroutine spawnRoutine;
+
+    [SerializeField] private Node[] ghostSpawnNodes;
+
+    [SerializeField] private Transform[] ghostSpawnPoint;
+
+    [SerializeField] private Transform player;
+
+    [SerializeField] private SpiritEye playerSpiritEye;
+    
 
     public int CurrentNightNumber =>
         SaveController.Instance.Data.currentNight;
@@ -141,10 +155,81 @@ public class NightManager : MonoBehaviour
     public void StartTimer()
     {
 
+        if (isTimerRunning) return;
+
         isTimerRunning = true;
+
+        StartCoroutine(SpawnGhosts());
+
+        if (currentConfig.enablePainter)
+        {
+
+
+            PainterManager.Instance.StartPainter();
+        }
+
+
         Debug.Log($"Starting timer with {RemainingTime} seconds");
 
     }
+
+    private IEnumerator SpawnGhosts()
+    {
+        foreach (GhostSpawnConfig ghost in currentConfig.ghosts)
+        {
+            StartCoroutine(SpawnGhost(ghost));
+        }
+
+        yield break;
+    }
+
+    private IEnumerator SpawnGhost(GhostSpawnConfig config)
+    {
+        yield return new WaitForSeconds(config.spawnDelay);
+
+        if (!isTimerRunning) yield break;
+
+        if (ghostSpawnPoint.Length == 0) yield break;
+
+        Node spawnNode = ghostSpawnNodes[
+        Random.Range(0, ghostSpawnNodes.Length)
+];
+
+        GameObject ghost = Instantiate(
+            config.ghostPrefab,
+            spawnNode.transform.position,
+            Quaternion.identity
+        );
+
+        NPC_Controller npc = ghost.GetComponent<NPC_Controller>();
+
+        if (npc != null)
+        {
+            npc.player = player;
+            npc.spiritEye = playerSpiritEye;
+            npc.currentNode = spawnNode;
+            npc.nodeSet = spawnNode.nodeSet;
+        }
+
+        activeGhosts.Add(ghost);
+
+
+    }
+
+
+    private void DespawnAllGhosts()
+    {
+        StopAllCoroutines();
+
+        foreach (GameObject ghost in activeGhosts)
+        {
+            if (ghost != null)
+                Destroy(ghost);
+        }
+
+        activeGhosts.Clear();
+    }
+
 
     async void EndNight()
     {
@@ -152,7 +237,7 @@ public class NightManager : MonoBehaviour
 
         isTimerRunning = false;
 
-        
+        DespawnAllGhosts();
 
         Task fadeoutTask = ScreenFader.instance.FadeOut(5f);
         Task FadevisualBarTask = NightIntro.Instance.FadeVisualBar(0f);
