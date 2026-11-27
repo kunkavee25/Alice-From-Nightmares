@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class Seeker : MonoBehaviour
@@ -21,6 +20,9 @@ public class Seeker : MonoBehaviour
 
     [Header("Teleport Settings")]
     public string nodeSet = "Default";
+    public bool enableLayerChange = true;
+    public float viewDistance = 8f;
+    [Range(0f, 360f)] public float viewAngle = 90f;
     public float teleportInterval = 1f;
     public float minimumDistanceFromPlayer = 2f;
     public float minimumProgress = 0.5f;
@@ -29,7 +31,6 @@ public class Seeker : MonoBehaviour
     private bool isRedLight;
     private float phaseTimer;
     private float teleportTimer;
-
     private Vector2 previousPlayerPosition;
     private SpriteRenderer[] visualRenderers;
 
@@ -40,12 +41,10 @@ public class Seeker : MonoBehaviour
         if (visualRoot == null)
             visualRoot = gameObject;
 
-        visualRenderers =
-            visualRoot.GetComponentsInChildren<SpriteRenderer>(true);
+        visualRenderers = visualRoot.GetComponentsInChildren<SpriteRenderer>(true);
 
         if (player != null)
             previousPlayerPosition = player.position;
-
 
         SetRedLight(false);
     }
@@ -54,31 +53,23 @@ public class Seeker : MonoBehaviour
     {
         UpdateVisibility();
 
-        if (player == null)
+        if (player == null || Astarmanager.instance == null)
             return;
 
         UpdateLightPhase();
 
-
-        float movement = Vector2.Distance(
-            player.position,
-            previousPlayerPosition
-        );
-
+        float movement = Vector2.Distance(player.position, previousPlayerPosition);
         previousPlayerPosition = player.position;
 
+        teleportTimer = Mathf.Max(0f, teleportTimer - Time.deltaTime);
 
-        if (teleportTimer > 0f)
-            teleportTimer -= Time.deltaTime;
+        bool isChasing = isRedLight &&
+                         movement >= movementThreshold &&
+                         IsPlayerInsideViewCone() &&
+                         HasLineOfSight();
 
-
-        if (isRedLight &&
-            movement >= movementThreshold &&
-            teleportTimer <= 0f)
-        {
-            if (TeleportCloser())
-                teleportTimer = teleportInterval;
-        }
+        if (isChasing && teleportTimer <= 0f && TeleportCloser())
+            teleportTimer = teleportInterval;
     }
 
     private void UpdateLightPhase()
@@ -86,13 +77,9 @@ public class Seeker : MonoBehaviour
         phaseTimer += Time.deltaTime;
 
         if (!isRedLight && phaseTimer >= greenDuration)
-        {
             SetRedLight(true);
-        }
         else if (isRedLight && phaseTimer >= redDuration)
-        {
             SetRedLight(false);
-        }
     }
 
     private void SetRedLight(bool red)
@@ -109,50 +96,94 @@ public class Seeker : MonoBehaviour
         Debug.Log(red ? "RED LIGHT" : "GREEN LIGHT");
     }
 
-    private bool TeleportCloser()
+    private bool IsPlayerInsideViewCone()
     {
-        if (Astarmanager.instance == null)
+        Vector2 direction = player.position - transform.position;
+
+        if (direction.sqrMagnitude > viewDistance * viewDistance)
             return false;
 
-        Node targetNode = null;
+        return Vector2.Angle(transform.up, direction) <= viewAngle / 2f;
+    }
 
-        float currentDistance = Vector2.Distance(
+    private bool HasLineOfSight()
+    {
+        Vector2 direction = player.position - transform.position;
+        float distance = direction.magnitude;
+
+        RaycastHit2D[] hits = Physics2D.RaycastAll(
             transform.position,
-            player.position
+            direction.normalized,
+            distance
         );
 
-        float shortestDistance = Mathf.Infinity;
+        foreach (RaycastHit2D hit in hits)
+        {
+            if (hit.collider == null || hit.transform == transform ||
+                hit.transform.IsChildOf(transform))
+                continue;
+
+            if (Astarmanager.instance.HasCollisionTag(hit.collider))
+                return false;
+        }
+
+        return true;
+    }
+
+    private string GetTargetNodeSet()
+    {
+        Node playerNode = Astarmanager.instance.GetNearestNode(player.position);
+
+        if (playerNode == null || playerNode.nodeSet == nodeSet || !enableLayerChange)
+            return nodeSet;
 
         foreach (Node node in Astarmanager.instance.GetAllNodes())
         {
-            if (node == null || node.nodeSet != nodeSet)
+            if (node == null || node.nodeSet != nodeSet || node.layerExitNodes == null)
                 continue;
 
-            float distanceToPlayer = Vector2.Distance(
-                node.transform.position,
-                player.position
-            );
+            foreach (Node exitNode in node.layerExitNodes)
+            {
+                if (exitNode != null && exitNode.nodeSet == playerNode.nodeSet)
+                    return playerNode.nodeSet;
+            }
+        }
 
-            float distanceToNPC = Vector2.Distance(
-                transform.position,
-                node.transform.position
-            );
+        return nodeSet;
+    }
 
-            
+    private bool TeleportCloser()
+    {
+        string targetSet = GetTargetNodeSet();
+        Node targetNode = null;
+        float shortestDistance = Mathf.Infinity;
+
+        float currentDistance = Vector2.Distance(transform.position, player.position);
+        bool changingLayer = targetSet != nodeSet;
+
+        foreach (Node node in Astarmanager.instance.GetAllNodes())
+        {
+            if (node == null || node.nodeSet != targetSet)
+                continue;
+
+            float distanceToPlayer = Vector2.Distance(node.transform.position, player.position);
+            float distanceToNPC = Vector2.Distance(transform.position, node.transform.position);
+
             if (distanceToPlayer < minimumDistanceFromPlayer)
                 continue;
 
-            
-            if (distanceToPlayer >= currentDistance - minimumProgress)
-                continue;
-
-            
-            if (distanceToNPC > maxTeleportStepDistance)
-                continue;
-
-            
-            if (distanceToPlayer >= shortestDistance)
-                continue;
+            if (changingLayer)
+            {
+                if (distanceToPlayer >= shortestDistance)
+                    continue;
+            }
+            else
+            {
+                if (distanceToPlayer >= currentDistance - minimumProgress ||
+                    distanceToNPC > maxTeleportStepDistance ||
+                    distanceToPlayer >= shortestDistance)
+                    continue;
+            }
 
             shortestDistance = distanceToPlayer;
             targetNode = node;
@@ -162,11 +193,9 @@ public class Seeker : MonoBehaviour
             return false;
 
         transform.position = targetNode.transform.position;
+        nodeSet = targetNode.nodeSet;
 
-        Debug.Log(
-            "Red Light NPC Teleport ไปยัง " + targetNode.name
-        );
-
+        Debug.Log("Seeker Teleport ไปยัง " + targetNode.name);
         return true;
     }
 
@@ -175,8 +204,6 @@ public class Seeker : MonoBehaviour
         if (playerSpiritEye == null || visualRenderers == null)
             return;
 
-        // Spirit Eyes เป็น true = NPC มองไม่เห็น
-        // Spirit Eyes เป็น false = NPC มองเห็น
         bool visible = !playerSpiritEye.isLeftEye;
 
         foreach (SpriteRenderer sr in visualRenderers)

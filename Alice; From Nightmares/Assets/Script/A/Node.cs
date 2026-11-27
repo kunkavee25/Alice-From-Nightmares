@@ -7,5 +7,8 @@ public class Node : MonoBehaviour
     public string nodeSet = "Default";
     public bool isStartNode;
 
+    [Header("Layer Transition")]
+    public Node[] layerExitNodes = new Node[0];
+
     public List<Node> connections = new List<Node>();
 }

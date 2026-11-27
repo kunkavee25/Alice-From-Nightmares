@@ -58,6 +58,22 @@ public class NPC_Controller : MonoBehaviour
     public float patrolRetryDelay = 1.5f;
     public float patrolWaitDuration = 3f;
 
+    [Header("Player Floor Tracking")]
+    public bool followPlayerLayer = true;
+    public float layerCheckInterval = 0.2f;
+
+    [Header("Automatic Layer Change")]
+    public bool enableAutomaticLayerChange = false;
+    public bool useRandomLayerChangeInterval = false;
+    public float layerChangeInterval = 30f;
+    public float minLayerChangeInterval = 15f;
+    public float maxLayerChangeInterval = 45f;
+    [Header("Layer Change Delay")]
+    public float chaseLayerChangeDelay = 2f;
+    public float patrolLayerChangeDelay = 5f;
+    private float layerTransitionDelayTimer;
+    private bool isWaitingAtLayerTransition;
+
     private AIState currentState = AIState.Patrol;
 
     private List<Node> path = new List<Node>();
@@ -76,10 +92,18 @@ public class NPC_Controller : MonoBehaviour
     private bool isPatrolWaiting;
     private bool isPatrolScanning;
     private bool isSearchScanning;
-
+    protected virtual bool CanDetectPlayer => true;
     private bool isPlayerHidden;
     private bool isGoingToKickHiddenPlayer;
     public bool IsPlayerHidden => isPlayerHidden;
+    public AIState CurrentState => currentState;
+
+    private float layerCheckTimer;
+    private float layerChangeTimer;
+    private float nextLayerChangeTime;
+    private bool pendingLayerChangeForChase;
+    private Node pendingLayerChangeNode;
+    private string pendingLayerSet;
 
     private Quaternion scanStartRotation;
 
@@ -109,6 +133,7 @@ public class NPC_Controller : MonoBehaviour
 
         CreateFOVVisual();
         ChoosePatrolPath();
+        ResetLayerChangeTimer();
     }
 
     protected virtual void Update()
@@ -126,9 +151,14 @@ public class NPC_Controller : MonoBehaviour
             EnterPatrol();
 
         UpdateFOVVisual();
+        if (isWaitingAtLayerTransition)
+        {
+            UpdateLayerChangeDelay();
+            return;
+        }
 
         
-        if (!isPlayerHidden && player != null)
+        if (!isPlayerHidden && player != null && CanDetectPlayer)
         {
             if (alwaysChase)
             {
@@ -172,6 +202,8 @@ public class NPC_Controller : MonoBehaviour
                 UpdateSearch();
                 break;
         }
+
+        UpdateAutomaticLayerChange();
     }
 
     public bool CanSeePlayerNow()
@@ -181,6 +213,238 @@ public class NPC_Controller : MonoBehaviour
 
         return IsPlayerInsideViewCone() && HasLineOfSight();
     }
+
+    
+    
+private bool TryFollowPlayerLayer()
+{
+    if (pendingLayerChangeNode != null)
+        return true;
+
+    layerCheckTimer += Time.deltaTime;
+
+    if (layerCheckTimer < layerCheckInterval)
+        return false;
+
+    layerCheckTimer = 0f;
+
+    Node playerNode = Astarmanager.instance.GetNearestNode(player.position);
+
+    if (playerNode == null || playerNode.nodeSet == nodeSet)
+        return false;
+
+    Node startNode = currentNode != null
+        ? currentNode
+        : GetNearestNode(transform.position);
+
+    if (startNode == null)
+        return false;
+
+    Node transitionNode = null;
+    List<Node> bestPath = null;
+
+    foreach (Node node in Astarmanager.instance.GetAllNodes())
+    {
+        if (node == null ||
+            node.nodeSet != nodeSet ||
+            !node.isStartNode ||
+            node.layerExitNodes == null)
+            continue;
+
+        bool connectsToPlayerLayer = false;
+
+        foreach (Node exitNode in node.layerExitNodes)
+        {
+            if (exitNode != null &&
+                exitNode.nodeSet == playerNode.nodeSet)
+            {
+                connectsToPlayerLayer = true;
+                break;
+            }
+        }
+
+        if (!connectsToPlayerLayer)
+            continue;
+
+        List<Node> candidatePath =
+            Astarmanager.instance.GeneratePath(startNode, node);
+
+        if (candidatePath == null)
+            continue;
+
+        if (bestPath == null || candidatePath.Count < bestPath.Count)
+        {
+            bestPath = candidatePath;
+            transitionNode = node;
+        }
+    }
+
+    if (transitionNode == null)
+        return false;
+
+    pendingLayerChangeNode = transitionNode;
+    pendingLayerSet = playerNode.nodeSet;
+    pendingLayerChangeForChase = true;
+    path = bestPath;
+
+    if (path.Count == 0)
+        BeginLayerChangeDelay();
+
+    return true;
+}
+
+
+
+    private void ResetLayerChangeTimer()
+    {
+        layerChangeTimer = 0f;
+        nextLayerChangeTime = useRandomLayerChangeInterval
+            ? Random.Range(
+                Mathf.Min(minLayerChangeInterval, maxLayerChangeInterval),
+                Mathf.Max(minLayerChangeInterval, maxLayerChangeInterval))
+            : Mathf.Max(0.1f, layerChangeInterval);
+    }
+
+    private void UpdateAutomaticLayerChange()
+    {
+        if (!enableAutomaticLayerChange || currentState != AIState.Patrol ||
+            isPlayerHidden || pendingLayerChangeNode != null)
+            return;
+
+        layerChangeTimer += Time.deltaTime;
+        if (layerChangeTimer < nextLayerChangeTime)
+            return;
+
+        Node[] nodes = Astarmanager.instance.GetAllNodes();
+        List<Node> transitionNodes = new List<Node>();
+
+        foreach (Node node in nodes)
+        {
+            if (node == null || node.nodeSet != nodeSet ||
+                node.layerExitNodes == null || node.layerExitNodes.Length == 0)
+                continue;
+
+            transitionNodes.Add(node);
+        }
+
+        if (transitionNodes.Count == 0)
+        {
+            ResetLayerChangeTimer();
+            return;
+        }
+
+        Node target = transitionNodes[Random.Range(0, transitionNodes.Count)];
+        pendingLayerChangeNode = target;
+        pendingLayerSet = null;
+        pendingLayerChangeForChase = false;
+        path.Clear();
+
+        if (!SetPathToNode(target))
+        {
+            pendingLayerChangeNode = null;
+            ResetLayerChangeTimer();
+            return;
+        }
+
+        if (path.Count == 0)
+            BeginLayerChangeDelay();
+
+        Debug.Log("NPC กำลังไปยังจุดเปลี่ยนชั้น: " + target.name);
+    }
+
+    
+    
+private void CompleteAutomaticLayerChange(Node transitionNode)
+{
+    if (transitionNode == null || transitionNode.layerExitNodes == null)
+    {
+        pendingLayerChangeNode = null;
+        pendingLayerSet = null;
+        pendingLayerChangeForChase = false;
+        ResetLayerChangeTimer();
+        return;
+    }
+
+    bool wasChaseTransition = pendingLayerChangeForChase;
+    string destinationSet = pendingLayerSet;
+
+    List<Node> destinations = new List<Node>();
+
+    foreach (Node destination in transitionNode.layerExitNodes)
+    {
+        if (destination == null || destination.nodeSet == nodeSet)
+            continue;
+
+        if (!string.IsNullOrEmpty(destinationSet) &&
+            destination.nodeSet != destinationSet)
+            continue;
+
+        destinations.Add(destination);
+    }
+
+    pendingLayerChangeNode = null;
+    pendingLayerSet = null;
+    pendingLayerChangeForChase = false;
+
+    ResetLayerChangeTimer();
+
+    if (destinations.Count == 0)
+    {
+        Debug.LogWarning(
+            "ไม่พบ Node ปลายทางของจุดเปลี่ยนชั้น: " + transitionNode.name
+        );
+        return;
+    }
+
+    Node destinationNode;
+
+    if (wasChaseTransition)
+    {
+        if (player == null)
+            return;
+
+        destinationNode = null;
+        float shortestDistance = Mathf.Infinity;
+
+        foreach (Node destination in destinations)
+        {
+            float distance = Vector2.Distance(
+                destination.transform.position,
+                player.position
+            );
+
+            if (distance < shortestDistance)
+            {
+                shortestDistance = distance;
+                destinationNode = destination;
+            }
+        }
+
+        if (destinationNode == null)
+            return;
+    }
+    else
+    {
+        destinationNode = destinations[Random.Range(0, destinations.Count)];
+    }
+
+    nodeSet = destinationNode.nodeSet;
+    TeleportTransform(destinationNode.transform.position);
+
+    currentNode = destinationNode;
+    path.Clear();
+    chaseTargetNode = null;
+    searchTargetNode = null;
+
+    if (wasChaseTransition)
+        EnterChase();
+    else
+        EnterPatrol();
+
+    Debug.Log("NPC เปลี่ยนชั้นไปยัง: " + nodeSet);
+}
+
+
 
     public Node GetNearestNode(Vector3 position)
     {
@@ -273,7 +537,77 @@ public class NPC_Controller : MonoBehaviour
         return true;
     }
 
-    public void SetPlayerHidden(
+    public bool StartTemporaryPatrolAt(Node spawnNode)
+    {
+    if (spawnNode == null || IsPlayerHidden)
+        return false;
+
+    nodeSet = spawnNode.nodeSet;
+    TeleportTransform(spawnNode.transform.position);
+
+    currentNode = spawnNode;
+    path.Clear();
+    chaseTargetNode = null;
+
+    alwaysChase = false;
+    EnterPatrol();
+
+    return true;
+    }
+    
+    public void StartTemporaryPatrol()
+    {
+    alwaysChase = false;
+
+    path.Clear();
+    chaseTargetNode = null;
+
+    EnterPatrol();
+    }
+    public bool StartTemporaryChaseAt(Node spawnNode, bool forceChase = true)
+    {
+        if (spawnNode == null || isPlayerHidden || isGoingToKickHiddenPlayer)
+            return false;
+
+        pendingLayerChangeForChase = false;
+        isWaitingAtLayerTransition = false;
+        layerTransitionDelayTimer = 0f;
+        nodeSet = spawnNode.nodeSet;
+        TeleportTransform(spawnNode.transform.position);
+        currentNode = spawnNode;
+        path.Clear();
+        chaseTargetNode = null;
+        alwaysChase = forceChase;
+        pendingLayerChangeNode = null;
+        pendingLayerSet = null;
+        EnterChase();
+        return true;
+    }
+
+    
+    public void StopTemporaryChase()
+    {
+    alwaysChase = false;
+    pendingLayerChangeNode = null;
+    pendingLayerSet = null;
+
+    pendingLayerChangeForChase = false;
+    isWaitingAtLayerTransition = false;
+    layerTransitionDelayTimer = 0f;
+
+    EnterPatrol();
+    }
+
+    private void TeleportTransform(Vector3 position)
+    {
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        if (rb != null)
+            rb.position = position;
+        else
+            transform.position = position;
+    }
+
+    public virtual void SetPlayerHidden(
         HidingSpot hidingSpot,
         bool hidden,
         bool wasSeenWhenHiding,
@@ -597,42 +931,47 @@ public class NPC_Controller : MonoBehaviour
 
 
     private void UpdateChase()
-{
-    
-    if (isGoingToKickHiddenPlayer)
     {
-        if (path.Count > 0)
+        if (isGoingToKickHiddenPlayer)
         {
-            MoveAlongPath();
-        }
-        else
-        {
-            CompleteHiddenPlayerKick();
+            if (path.Count > 0)
+                MoveAlongPath();
+            else
+                CompleteHiddenPlayerKick();
+
+            return;
         }
 
-        return;
+        if (isPlayerHidden || player == null)
+            return;
+
+        if (pendingLayerChangeNode != null)
+        {
+            if (path.Count > 0)
+                MoveAlongPath();
+
+            return;
+        }
+
+        if (followPlayerLayer && TryFollowPlayerLayer())
+        {
+            if (path.Count > 0)
+                MoveAlongPath();
+
+            return;
+        }
+
+        Node targetNode = GetNearestNode(player.position);
+        if (targetNode == null)
+            return;
+
+        if (targetNode != chaseTargetNode)
+            CalculateChasePath(targetNode);
+
+        if (path.Count > 0)
+            MoveAlongPath();
     }
 
-
-    if (isPlayerHidden)
-        return;
-
-    if (player == null)
-        return;
-
-    Node targetNode = GetNearestNode(player.position);
-
-    if (targetNode == null)
-        return;
-
-    if (targetNode != chaseTargetNode)
-        CalculateChasePath(targetNode);
-
-    if (path.Count > 0)
-        MoveAlongPath();
-}
-
-    
     private void CalculateChasePath(Node targetNode)
     {
     if (targetNode == null)
@@ -834,6 +1173,12 @@ public class NPC_Controller : MonoBehaviour
         currentNode = target;
         path.RemoveAt(0);
 
+        if (target == pendingLayerChangeNode)
+    {
+         BeginLayerChangeDelay();
+         return;
+    }
+
         if (currentState == AIState.Patrol && path.Count == 0)
             BeginPatrolWait();
     }
@@ -843,6 +1188,17 @@ public class NPC_Controller : MonoBehaviour
         path.Clear();
 
         currentNode = GetNearestNode(transform.position);
+
+        if (pendingLayerChangeNode != null)
+        {
+            pendingLayerChangeNode = null;
+            pendingLayerSet = null;
+            pendingLayerChangeForChase = false;
+            isWaitingAtLayerTransition = false;
+            layerTransitionDelayTimer = 0f;
+            layerCheckTimer = layerCheckInterval;
+
+        }
 
         if (currentState == AIState.Chase)
     {
@@ -862,6 +1218,13 @@ public class NPC_Controller : MonoBehaviour
     }
         else if (currentState == AIState.Patrol)
         {
+            if (pendingLayerChangeNode != null)
+            {
+                pendingLayerChangeNode = null;
+                pendingLayerSet = null;
+                ResetLayerChangeTimer();
+            }
+
             patrolRetryTimer = patrolRetryDelay;
         }
         else if (currentState == AIState.Search)
@@ -1096,5 +1459,26 @@ public class NPC_Controller : MonoBehaviour
             transform.position,
             viewDistance
         );
+    }
+    private void BeginLayerChangeDelay()
+{
+    isWaitingAtLayerTransition = true;
+    layerTransitionDelayTimer = 0f;
+}
+
+    private void UpdateLayerChangeDelay()
+    {
+    float delay = pendingLayerChangeForChase
+        ? chaseLayerChangeDelay
+        : patrolLayerChangeDelay;
+
+    layerTransitionDelayTimer += Time.deltaTime;
+
+    if (layerTransitionDelayTimer < Mathf.Max(0f, delay))
+        return;
+
+    isWaitingAtLayerTransition = false;
+
+    CompleteAutomaticLayerChange(pendingLayerChangeNode);
     }
 }

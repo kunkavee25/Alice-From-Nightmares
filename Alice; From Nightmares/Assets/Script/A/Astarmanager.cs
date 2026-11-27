@@ -17,20 +17,14 @@ public class Astarmanager : MonoBehaviour
     {
         if (instance != null && instance != this)
         {
-            
             enabled = false;
             return;
         }
 
         instance = this;
-
-        allNodes = FindObjectsByType<Node>(
-            FindObjectsSortMode.None
-        );
-
+        allNodes = FindObjectsByType<Node>(FindObjectsSortMode.None);
         ConnectAllNodes();
-
-        Debug.Log(allNodes.Length);
+        Debug.Log("Total Nodes: " + allNodes.Length);
     }
 
     private void OnDestroy()
@@ -44,19 +38,37 @@ public class Astarmanager : MonoBehaviour
         return allNodes;
     }
 
-    public Node GetNearestStartNode(string targetSet, Vector3 position, float searchRadius)
+    public Node GetNearestNode(Vector3 position)
     {
+        return GetNearestNodeInSet(null, position, 0f, Mathf.Infinity, false);
+    }
+
+    public Node GetNearestNodeInSet(
+        string targetSet,
+        Vector3 position,
+        float minDistance = 0f,
+        float maxDistance = Mathf.Infinity,
+        bool startNodesOnly = false)
+    {
+        if (allNodes == null)
+            return null;
+
         Node nearestNode = null;
         float shortestDistance = Mathf.Infinity;
 
         foreach (Node node in allNodes)
         {
-            if (node == null || node.nodeSet != targetSet || !node.isStartNode)
+            if (node == null)
+                continue;
+
+            if (!string.IsNullOrEmpty(targetSet) && node.nodeSet != targetSet)
+                continue;
+
+            if (startNodesOnly && !node.isStartNode)
                 continue;
 
             float distance = Vector2.Distance(position, node.transform.position);
-
-            if (distance > searchRadius || distance >= shortestDistance)
+            if (distance < minDistance || distance > maxDistance || distance >= shortestDistance)
                 continue;
 
             shortestDistance = distance;
@@ -64,6 +76,11 @@ public class Astarmanager : MonoBehaviour
         }
 
         return nearestNode;
+    }
+
+    public Node GetNearestStartNode(string targetSet, Vector3 position, float searchRadius)
+    {
+        return GetNearestNodeInSet(targetSet, position, 0f, searchRadius, true);
     }
 
     private void ConnectAllNodes()
@@ -77,36 +94,23 @@ public class Astarmanager : MonoBehaviour
         for (int i = 0; i < allNodes.Length; i++)
         {
             Node nodeA = allNodes[i];
-
             if (nodeA == null)
                 continue;
 
             for (int j = i + 1; j < allNodes.Length; j++)
             {
                 Node nodeB = allNodes[j];
-
                 if (nodeB == null || nodeA.nodeSet != nodeB.nodeSet)
                     continue;
 
-                float distance = Vector2.Distance(
-                    nodeA.transform.position,
-                    nodeB.transform.position
-                );
-
-                if (distance > maxConnectionDistance)
-                    continue;
-
-                if (IsBlocked(
-                    nodeA.transform.position,
-                    nodeB.transform.position))
+                float distance = Vector2.Distance(nodeA.transform.position, nodeB.transform.position);
+                if (distance > maxConnectionDistance || IsBlocked(nodeA.transform.position, nodeB.transform.position))
                     continue;
 
                 nodeA.connections.Add(nodeB);
                 nodeB.connections.Add(nodeA);
             }
         }
-
-        
     }
 
     public bool HasCollisionTag(Collider2D col)
@@ -115,7 +119,6 @@ public class Astarmanager : MonoBehaviour
             return false;
 
         Transform current = col.transform;
-
         while (current != null)
         {
             if (current.CompareTag(obstacleTag))
@@ -129,9 +132,7 @@ public class Astarmanager : MonoBehaviour
 
     public bool IsBlocked(Vector2 start, Vector2 end)
     {
-        RaycastHit2D[] hits = Physics2D.LinecastAll(start, end);
-
-        foreach (RaycastHit2D hit in hits)
+        foreach (RaycastHit2D hit in Physics2D.LinecastAll(start, end))
         {
             if (HasCollisionTag(hit.collider))
                 return true;
@@ -142,10 +143,7 @@ public class Astarmanager : MonoBehaviour
 
     public List<Node> GeneratePath(Node start, Node end)
     {
-        if (start == null || end == null)
-            return null;
-
-        if (start.nodeSet != end.nodeSet)
+        if (start == null || end == null || start.nodeSet != end.nodeSet)
             return null;
 
         if (start == end)
@@ -153,7 +151,6 @@ public class Astarmanager : MonoBehaviour
 
         List<Node> openSet = new List<Node>();
         HashSet<Node> closedSet = new HashSet<Node>();
-
         Dictionary<Node, float> gScore = new Dictionary<Node, float>();
         Dictionary<Node, float> fScore = new Dictionary<Node, float>();
         Dictionary<Node, Node> cameFrom = new Dictionary<Node, Node>();
@@ -171,18 +168,12 @@ public class Astarmanager : MonoBehaviour
             return null;
 
         gScore[start] = 0f;
-
-        fScore[start] = Vector2.Distance(
-            start.transform.position,
-            end.transform.position
-        );
-
+        fScore[start] = Vector2.Distance(start.transform.position, end.transform.position);
         openSet.Add(start);
 
         while (openSet.Count > 0)
         {
             int lowestIndex = 0;
-
             for (int i = 1; i < openSet.Count; i++)
             {
                 if (fScore[openSet[i]] < fScore[openSet[lowestIndex]])
@@ -199,31 +190,17 @@ public class Astarmanager : MonoBehaviour
 
             foreach (Node neighbor in current.connections)
             {
-                if (neighbor == null || closedSet.Contains(neighbor))
+                if (neighbor == null || closedSet.Contains(neighbor) || !gScore.ContainsKey(neighbor))
                     continue;
 
-                if (!gScore.ContainsKey(neighbor))
-                    continue;
-
-                float distance = Vector2.Distance(
-                    current.transform.position,
-                    neighbor.transform.position
-                );
-
+                float distance = Vector2.Distance(current.transform.position, neighbor.transform.position);
                 float tentativeG = gScore[current] + distance;
-
                 if (tentativeG >= gScore[neighbor])
                     continue;
 
                 cameFrom[neighbor] = current;
                 gScore[neighbor] = tentativeG;
-
-                float heuristic = Vector2.Distance(
-                    neighbor.transform.position,
-                    end.transform.position
-                );
-
-                fScore[neighbor] = tentativeG + heuristic;
+                fScore[neighbor] = tentativeG + Vector2.Distance(neighbor.transform.position, end.transform.position);
 
                 if (!openSet.Contains(neighbor))
                     openSet.Add(neighbor);
@@ -233,10 +210,7 @@ public class Astarmanager : MonoBehaviour
         return null;
     }
 
-    private List<Node> ReconstructPath(
-        Node start,
-        Node end,
-        Dictionary<Node, Node> cameFrom)
+    private List<Node> ReconstructPath(Node start, Node end, Dictionary<Node, Node> cameFrom)
     {
         List<Node> result = new List<Node>();
         Node current = end;
@@ -244,7 +218,6 @@ public class Astarmanager : MonoBehaviour
         while (current != start)
         {
             result.Insert(0, current);
-
             if (!cameFrom.TryGetValue(current, out Node previous))
                 return null;
 

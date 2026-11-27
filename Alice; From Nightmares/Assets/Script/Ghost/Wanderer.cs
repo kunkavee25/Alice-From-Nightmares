@@ -12,44 +12,31 @@ public class Wanderer : NPC_Controller
 
     protected override void Start()
     {
+        alwaysChase = false;
         base.Start();
-        alwaysChase = true;
     }
 
     protected override void Update()
     {
         base.Update();
 
-        if (player == null ||Astarmanager.instance == null || IsPlayerHidden)
+        if (player == null || Astarmanager.instance == null ||
+            IsPlayerHidden || CurrentState != AIState.Chase)
             return;
 
+        cooldownTimer -= Time.deltaTime;
         if (cooldownTimer > 0f)
-        {
-            cooldownTimer -= Time.deltaTime;
             return;
-        }
 
         if (Vector2.Distance(transform.position, player.position) <= teleportTriggerDistance)
             return;
 
-        Node targetNode = null;
-        float shortestDistance = Mathf.Infinity;
-
-        foreach (Node node in Astarmanager.instance.GetAllNodes())
-        {
-            if (node == null || node.nodeSet != nodeSet)
-                continue;
-
-            float distance = Vector2.Distance(player.position, node.transform.position);
-
-            if (distance < minimumNodeDistance ||
-                distance > maximumNodeDistance ||
-                distance >= shortestDistance)
-                continue;
-
-            shortestDistance = distance;
-            targetNode = node;
-        }
+        Node targetNode = Astarmanager.instance.GetNearestNodeInSet(
+            nodeSet,
+            player.position,
+            minimumNodeDistance,
+            maximumNodeDistance
+        );
 
         if (targetNode != null && TeleportToNode(targetNode))
             cooldownTimer = teleportCooldown;
