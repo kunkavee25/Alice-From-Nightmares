@@ -9,7 +9,7 @@ public class GhostSpawnConfig
     public GameObject ghostPrefab;
     public float spawnDelay;
 
-    public float PainterDelay;
+    
 }
 
 public class NightConfig : ScriptableObject
