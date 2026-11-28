@@ -8,6 +8,8 @@ public class Wanderer : NPC_Controller
     public float maximumNodeDistance = 7f;
     public float teleportCooldown = 2f;
 
+    [SerializeField] private AudioSource teleportSource;
+
     private float cooldownTimer;
 
     protected override void Start()
@@ -39,6 +41,14 @@ public class Wanderer : NPC_Controller
         );
 
         if (targetNode != null && TeleportToNode(targetNode))
+        {
+            teleportSource.Play();
             cooldownTimer = teleportCooldown;
+
+
+
+        }
+            
     }
+    
 }

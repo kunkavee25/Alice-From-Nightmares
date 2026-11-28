@@ -2,6 +2,12 @@ using UnityEngine;
 
 public class Crawler : NPC_Controller
 {
+
+    [Header("Audio")]
+    [SerializeField] private AudioSource crawlerSource;
+    [SerializeField] private AudioClip spawnSound;
+    [SerializeField] private AudioClip returnSound;
+
     [Header("Follow Player")]
     public Vector3 followOffset;
 
@@ -25,6 +31,12 @@ public class Crawler : NPC_Controller
     private Collider2D[] npcColliders;
     private Rigidbody2D npcRigidbody;
 
+    [Header("Footstep Audio")]
+    [SerializeField] private AudioSource walkingSource;
+
+    private Vector3 lastPosition;
+
+
     protected override bool CanDetectPlayer => !isAttached && !isWaitingToChase;
 
     protected override void Start()
@@ -45,6 +57,10 @@ public class Crawler : NPC_Controller
             nodeSet = playerNode.nodeSet;
             currentNode = Astarmanager.instance.GetNearestNodeInSet(nodeSet, player.position);
         }
+        if (crawlerSource == walkingSource)
+        {
+            Debug.LogError("Crawler audio sources are the same!");
+        }
 
         base.Start();
         if (!enabled)
@@ -56,6 +72,12 @@ public class Crawler : NPC_Controller
 
         AttachToPlayer();
     }
+
+    private void LateUpdate()
+    {
+        UpdateWalkingSound();
+    }
+
 
     protected override void Update()
     {
@@ -166,6 +188,9 @@ public class Crawler : NPC_Controller
         }
 
         isWaitingToChase = true;
+
+        crawlerSource.PlayOneShot(spawnSound);
+
         Debug.Log("Crawler ลงมาและกำลังรอก่อน Chase");
     }
 
@@ -183,10 +208,50 @@ public class Crawler : NPC_Controller
         Debug.Log("Crawler เริ่ม Chase");
     }
 
+
+    private float stopSoundGraceTimer;
+    private const float StopSoundGraceDuration = 0.1f;
+
+    private void UpdateWalkingSound()
+    {
+        float distance = Vector2.Distance(
+            transform.position, lastPosition
+        );
+
+        bool isMoving = distance > 0.001f;
+
+        bool shouldPlay = isMoving &&
+                          !isAttached &&
+                          !isWaitingToChase &&
+                          !PauseController.IsGamePaused;
+
+        
+
+        if (shouldPlay)
+        {
+            if (!walkingSource.isPlaying)
+                walkingSource.Play();
+        }
+        else
+        {
+            if (walkingSource.isPlaying)
+                walkingSource.Stop();
+        }
+
+        lastPosition = transform.position;
+    }
+
+
+
+
+
     private void ReturnToPlayer()
     {
         StopTemporaryChase();
         AttachToPlayer();
+
+        crawlerSource.PlayOneShot(returnSound);
+
         Debug.Log("Crawler กลับไปเกาะ Player");
     }
 

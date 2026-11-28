@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: Night3
   m_EditorClassIdentifier: Assembly-CSharp::NightConfig
   nightNumber: 3
-  duration: 300
+  duration: 240
   nightCycle: 1
   activeGhosts: []
   isBossNight: 0
+  ghosts: []
+  enablePainter: 0
+  enableDoll: 0

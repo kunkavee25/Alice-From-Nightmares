@@ -13,13 +13,16 @@ MonoBehaviour:
   m_Name: Night1
   m_EditorClassIdentifier: Assembly-CSharp::NightConfig
   nightNumber: 1
-  duration: 300
+  duration: 120
   nightCycle: 1
   activeGhosts: []
   isBossNight: 0
   ghosts:
   - ghostPrefab: {fileID: 7734354288098139042, guid: ac99d23ad94c07843b29ef53213a3c01, type: 3}
-    spawnDelay: 8
-    PainterDelay: 0
-  enablePainter: 1
-  enableDoll: 0
+    spawnDelay: 60
+  - ghostPrefab: {fileID: 4884542935698605871, guid: 71efb1ced5bff2344a580082f094ddbe, type: 3}
+    spawnDelay: 10
+  enablePainter: 0
+  enableDoll: 1
+  dollRequiredInteractions: 3
+  dollBasementOnly: 0

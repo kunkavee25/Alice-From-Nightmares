@@ -29,7 +29,9 @@ public class NightManager : MonoBehaviour
     [SerializeField] private Transform player;
 
     [SerializeField] private SpiritEye playerSpiritEye;
-    
+
+    public bool IsTimeFrozen { get; set; }
+
 
     public int CurrentNightNumber =>
         SaveController.Instance.Data.currentNight;
@@ -76,7 +78,7 @@ public class NightManager : MonoBehaviour
     void Update()
     {
 
-        if (isTimerRunning)
+        if (isTimerRunning && !IsTimeFrozen)
         {
 
             if (RemainingTime > 0)
@@ -168,6 +170,14 @@ public class NightManager : MonoBehaviour
             PainterManager.Instance.StartPainter();
         }
 
+        if (currentConfig.enableDoll)
+        {
+            DollManager.Instance.StartDoll(
+                currentConfig.dollRequiredInteractions,
+                currentConfig.dollBasementOnly
+            );
+        }
+
 
         Debug.Log($"Starting timer with {RemainingTime} seconds");
 
@@ -238,6 +248,9 @@ public class NightManager : MonoBehaviour
         isTimerRunning = false;
 
         DespawnAllGhosts();
+
+        PainterManager.Instance.StopPainter();
+        DollManager.Instance.StopDoll();
 
         Task fadeoutTask = ScreenFader.instance.FadeOut(5f);
         Task FadevisualBarTask = NightIntro.Instance.FadeVisualBar(0f);

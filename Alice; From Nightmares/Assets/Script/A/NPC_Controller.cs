@@ -517,23 +517,26 @@ private void CompleteAutomaticLayerChange(Node transitionNode)
     public bool TeleportToNode(Node targetNode)
     {
         if (targetNode == null ||
-            targetNode.nodeSet != nodeSet ||
-            isPlayerHidden ||
-            isGoingToKickHiddenPlayer)
+        targetNode.nodeSet != nodeSet ||
+        isPlayerHidden ||
+        isGoingToKickHiddenPlayer)
             return false;
 
-        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        
+        pendingLayerChangeNode = null;
+        pendingLayerSet = null;
+        pendingLayerChangeForChase = false;
+        isWaitingAtLayerTransition = false;
+        layerTransitionDelayTimer = 0f;
 
-        if (rb != null)
-            rb.position = targetNode.transform.position;
-        else
-            transform.position = targetNode.transform.position;
+        TeleportTransform(targetNode.transform.position);
 
         currentNode = targetNode;
         path.Clear();
         chaseTargetNode = null;
 
         EnterChase();
+
         return true;
     }
 

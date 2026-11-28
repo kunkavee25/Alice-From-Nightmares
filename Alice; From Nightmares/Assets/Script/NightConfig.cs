@@ -24,7 +24,13 @@ public class NightConfig : ScriptableObject
 
     [Header("Special Ghosts")]
     public bool enablePainter;
+
+
+    [Header("Doll Settings")]
     public bool enableDoll;
+    public int dollRequiredInteractions = 3;
+    public bool dollBasementOnly;
+
 
 
 

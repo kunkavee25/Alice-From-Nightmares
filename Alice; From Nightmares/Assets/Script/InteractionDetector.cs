@@ -44,6 +44,7 @@ public class InteractionDetector : MonoBehaviour
             if (PaintingUI.isPaintingActive)
             {
                 PaintingUI.Instance.ClosePicture();
+                //PainterManager.Instance.ClearPossession();
                 return;
             }
 

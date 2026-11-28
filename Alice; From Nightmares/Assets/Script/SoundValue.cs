@@ -8,7 +8,8 @@ namespace SmallHedge.SoundManager
 
         footstep,
         clocktick,
-        bell
+        bell,
+        painterJumpscare
 
 
     }

@@ -10,9 +10,14 @@ public class PainterManager : MonoBehaviour
 
     [SerializeField] private float minDelay = 20f;
     [SerializeField] private float maxDelay = 40f;
+    [SerializeField] private float timeLimit = 30f;
+
+    [SerializeField] private AudioSource possessionSource;
 
     private Coroutine painterRoutine;
-    
+
+    [field: SerializeField]
+    public float RemainingTime { get; private set; }
 
     private Painting possessedPainting;
     private bool isActive;
@@ -43,11 +48,39 @@ public class PainterManager : MonoBehaviour
 
             PossessRandomPainting();
 
+            RemainingTime = timeLimit;
+
+
+            while (possessedPainting != null && RemainingTime > 0)
+            {
+                if (!PauseController.IsGamePaused)
+                {
+                    RemainingTime -= Time.deltaTime;
+                }
+
+                yield return null;
+            }
+
+            RemainingTime = Mathf.Max(0, RemainingTime);
+
+            if (possessedPainting != null)
+            {
+                OnPainterTimeout();
+                yield break;
+            }
+
             
-            yield return new WaitUntil(
-                () => possessedPainting == null
-            );
         }
+    }
+
+
+    private void OnPainterTimeout()
+    {
+
+        Debug.Log("DEAD DEAD DEAD PAINTER KILEED!");
+
+        ClearPossession();
+
     }
 
 
@@ -64,10 +97,14 @@ public class PainterManager : MonoBehaviour
         ];
 
         possessedPainting.SetPossessed(true);
+        possessionSource.Play();
+
     }
 
     public void ClearPossession()
     {
+        possessionSource.Stop();
+
         if (possessedPainting == null)
             return;
 

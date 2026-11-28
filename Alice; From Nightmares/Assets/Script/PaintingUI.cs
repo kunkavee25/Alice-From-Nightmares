@@ -12,6 +12,9 @@ public class PaintingUI : MonoBehaviour
 
     public static bool isPaintingActive = false;
 
+    
+
+
     private void Awake()
     {
         Instance = this;

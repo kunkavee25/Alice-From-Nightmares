@@ -32,3 +32,8 @@ MonoBehaviour:
     mixer: {fileID: 6427077814194518536, guid: 7cc1607265b8a474c92e1c2b32f0f1d0, type: 2}
     sounds:
     - {fileID: 8300000, guid: cc7bb6753e6641d43a2bccd580b3682e, type: 3}
+  - name: 
+    volume: 0.924
+    mixer: {fileID: -7879648541852610547, guid: 7cc1607265b8a474c92e1c2b32f0f1d0, type: 2}
+    sounds:
+    - {fileID: 8300000, guid: 55bbad19d4a635c49b034d58e1e6cb3a, type: 3}
