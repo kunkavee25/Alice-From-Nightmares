@@ -215,6 +215,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Doll
   outline: {fileID: 9155916325128942787}
+  DollLight: {fileID: 5385044506235282235}
 --- !u!61 &3937130934266662885
 BoxCollider2D:
   m_ObjectHideFlags: 0

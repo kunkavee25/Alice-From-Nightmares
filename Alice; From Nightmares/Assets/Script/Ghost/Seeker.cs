@@ -6,6 +6,7 @@ public class Seeker : MonoBehaviour
     public Transform player;
     public SpiritEye playerSpiritEye;
     public GameObject visualRoot;
+    public GameObject light;
 
     [Header("Eye Visual")]
     public GameObject eyesOpenVisual;
@@ -89,6 +90,8 @@ public class Seeker : MonoBehaviour
 
         if (eyesOpenVisual != null)
             eyesOpenVisual.SetActive(red);
+        
+
 
         if (eyesClosedVisual != null)
             eyesClosedVisual.SetActive(!red);
@@ -211,5 +214,10 @@ public class Seeker : MonoBehaviour
             if (sr != null)
                 sr.enabled = visible;
         }
+
+        if (light != null)
+            light.SetActive(visible && isRedLight);
+
+
     }
 }

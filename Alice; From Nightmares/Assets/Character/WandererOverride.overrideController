@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: WandererOverride
+  m_Controller: {fileID: 9100000, guid: bf12fc1ddf15b1d42a6bf58d157c8b5d, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: 457bd3418aa97414db528ec22cd882b6, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 60ea27e97a273dc48bc6e1af0f46c7f2, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: edd9a00371ba09c4e9d9d1b12c5964b7, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: fcd0c82a1d6fbb2439c0d6dd5bc70f72, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: a0a7421976e19f0499024c1b14302a1a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: ff1546f91a1484548a0fd0b9b163e020, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 0f3216266bc2ab0438ef5b14d0e9f6ee, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 7dc908183f9034e43b01b74781ec0022, type: 2}

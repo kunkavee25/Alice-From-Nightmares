@@ -5,6 +5,8 @@ public class Doll : MonoBehaviour,IInteractable
 
     [SerializeField] private GameObject outline;
 
+    [SerializeField] private GameObject DollLight;
+
     public void SetHighlight(bool highlighted)
     {
         outline.SetActive(highlighted);
@@ -20,6 +22,13 @@ public class Doll : MonoBehaviour,IInteractable
 
         DollManager.Instance.OnDollFound();
 
+    }
+
+
+    public void SetLight(bool active)
+    {
+        if (DollLight != null)
+            DollLight.SetActive(active);
     }
 
 

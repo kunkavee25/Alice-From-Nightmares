@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Threading.Tasks;
 using UnityEngine;
 
 public class DollManager : MonoBehaviour
@@ -11,7 +12,15 @@ public class DollManager : MonoBehaviour
     [SerializeField] private GameObject dollPrefab;
     [SerializeField] private Transform[] houseSpawnPoints;
     [SerializeField] private Transform[] basementSpawnPoints;
+
+    [SerializeField] private Transform TPbackPos;
+    [SerializeField] private Transform player;
+
+
     
+
+    private bool isCompleting;
+
 
     private Coroutine startDollRoutine;
 
@@ -23,6 +32,9 @@ public class DollManager : MonoBehaviour
     private bool isActive;
 
     private bool basementOnly;
+
+    public bool IsActive => isActive;
+    public bool IsBasementOnly => basementOnly;
 
     private void Awake()
     {
@@ -94,19 +106,25 @@ public class DollManager : MonoBehaviour
                 point.position,
                 Quaternion.identity
             );
+
+            
+
         }
         else
         {
             activeDoll.transform.position = point.position;
+            
+
         }
+
+        activeDoll.GetComponent<Doll>().SetLight(!basementOnly);
+
     }
 
-    public void OnDollFound()
+    public async void OnDollFound()
     {
 
-        Debug.Log($"Doll active: {isActive}");
-
-        if (!isActive) return;
+        if (!isActive || isCompleting) return;
 
         interactionCount++;
 
@@ -114,13 +132,41 @@ public class DollManager : MonoBehaviour
 
         if (interactionCount >= requiredInteractions)
         {
+            isCompleting = true;
+
+            if (basementOnly)
+            {
+                await FadeTransition();
+            }
+
             CompleteEncounter();
+
+            isCompleting = false;
             return;
         }
 
         SpawnDoll();
 
+
+
     }
+
+    private async Task FadeTransition()
+    {
+        PauseController.SetPause(true);
+        await ScreenFader.instance.FadeOut();
+
+
+
+        player.position = TPbackPos.position;
+        await ScreenFader.instance.FadeIn();
+        PauseController.SetPause(false);
+
+
+
+
+    }
+
 
     public void CompleteEncounter()
     {

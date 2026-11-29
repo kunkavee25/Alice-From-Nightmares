@@ -11,6 +11,12 @@ using SmallHedge.SoundManager;
 public class DialogueManager : MonoBehaviour
 {
 
+    [Header("Auto Subtitle")]
+    [SerializeField] private GameObject subtitlePanel;
+    [SerializeField] private TMP_Text subtitleText;
+
+    private Coroutine subtitleRoutine;
+
     public static DialogueManager Instance;
 
     public Image characterIcon;
@@ -197,6 +203,28 @@ public class DialogueManager : MonoBehaviour
         if (characterName != null)
             characterName.gameObject.SetActive(showSpeakerInfo);
     }
+
+    public void ShowSubtitle(string text, float duration = 3f)
+    {
+        if (subtitleRoutine != null)
+            StopCoroutine(subtitleRoutine);
+
+        subtitleRoutine = StartCoroutine(
+            SubtitleRoutine(text, duration)
+        );
+    }
+
+    private IEnumerator SubtitleRoutine(string text, float duration)
+    {
+        subtitlePanel.SetActive(true);
+        subtitleText.text = text;
+
+        yield return new WaitForSeconds(duration);
+
+        subtitlePanel.SetActive(false);
+        subtitleRoutine = null;
+    }
+
 
     private void UpdateCharacterUI(DialogueLines currentLine)
     {

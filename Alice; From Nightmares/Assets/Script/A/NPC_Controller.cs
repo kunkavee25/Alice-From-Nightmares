@@ -112,8 +112,8 @@ public class NPC_Controller : MonoBehaviour
     private Material runtimeMaterial;
 
     protected virtual void Start()
-    {   
-        spriteRenderer = GetComponent<SpriteRenderer>();
+    {
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         if (Astarmanager.instance == null)
         {
             Debug.LogError("no Astarmanager");

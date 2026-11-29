@@ -30,6 +30,10 @@ public class NightManager : MonoBehaviour
 
     [SerializeField] private SpiritEye playerSpiritEye;
 
+    [SerializeField] private Transform AliceSpawnPoint;
+
+    [SerializeField] private PlayerMovement movement;
+
     public bool IsTimeFrozen { get; set; }
 
 
@@ -150,6 +154,11 @@ public class NightManager : MonoBehaviour
 
         Debug.Log($"Night {night} prepared: {RemainingTime}s");
 
+
+        player.position = AliceSpawnPoint.position;
+
+        movement.SetFacing(FacingDirection.Down);
+
         NightIntro.Instance.PlayIntro(night, cycle);
     }
 
@@ -219,6 +228,12 @@ public class NightManager : MonoBehaviour
             npc.spiritEye = playerSpiritEye;
             npc.currentNode = spawnNode;
             npc.nodeSet = spawnNode.nodeSet;
+        }
+        else if (ghost.TryGetComponent<Seeker>(out var seeker))
+        {
+            seeker.player = player;
+            seeker.playerSpiritEye = playerSpiritEye;
+            seeker.nodeSet = spawnNode.nodeSet;
         }
 
         activeGhosts.Add(ghost);
