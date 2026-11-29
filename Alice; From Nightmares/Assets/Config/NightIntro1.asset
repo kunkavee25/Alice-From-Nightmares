@@ -23,17 +23,57 @@ MonoBehaviour:
     - character:
         name: 
         icon: {fileID: 0}
-      line: LEL XD
+      line: Spring.
       sfx: 0
     - character:
         name: 
         icon: {fileID: 0}
-      line: dada
+      line: The sound of children passes into my ears.
       sfx: 0
     - character:
         name: 
         icon: {fileID: 0}
-      line: xxxddd
+      line: 'Summer. '
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: "The sun shines brightly, though I can\u2019t see it. "
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Fall.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: The night is silent. The crickets chirp.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Winter.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: The cold wind rushes through the window and hits my face.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I wish and wish.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: For the day I can be free.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: From all these nightmares.
       sfx: 0
     onDialogueFinished:
       m_PersistentCalls:
