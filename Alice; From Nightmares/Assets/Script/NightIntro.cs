@@ -85,20 +85,29 @@ public class NightIntro : MonoBehaviour
     {
 
 
-        await IntroCinematic();
+        PauseController.SetPause(true);
 
-        
+
+        var config = NightManager.Instance.CurrentConfig;
+
+        if (config.storyIndex != 0)
+        {
+            await StoryTimelineManager.Instance
+                .PlayStory(config.storyIndex);
+        }
+
+
+        await IntroCinematic();
 
         AmbienceManager.PlayAmbience(preset);
 
-
         await ScreenFader.instance.FadeIn(7f);
+        await FadeVisualBar(1f);
 
         PauseController.SetPause(false);
 
-        await FadeVisualBar(1f);
-
         NightManager.Instance.StartTimer();
+
 
 
 

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Timeline;
 
 [CreateAssetMenu(menuName = "Night Config")]
 
@@ -19,6 +20,9 @@ public class NightConfig : ScriptableObject
     public int nightCycle;
     public GameObject[] activeGhosts;
     public bool isBossNight;
+
+
+    public int storyIndex = 0;
 
     public GhostSpawnConfig[] ghosts;
 

@@ -85,6 +85,12 @@ public class DialogueManager : MonoBehaviour
         Debug.Log($"START: ID={GetEntityId()}, Active={isDialoguesActive}");
 
         canAdvanceDialogue = false;
+
+
+        dialoguesArea.gameObject.SetActive(!isFloatDialogue);
+        floatingDialogueArea.gameObject.SetActive(isFloatDialogue);
+
+
         DialoguePanel.alpha = 1;
 
         ApplyDialogueModeUI();
@@ -298,6 +304,8 @@ public class DialogueManager : MonoBehaviour
         Debug.Log("End Dialogue");
         Debug.Log($"END: ID={GetEntityId()}");
         DialoguePanel.alpha = 0;
+
+        dialoguesArea.gameObject.SetActive(false);
         canAdvanceDialogue = false;
         isDialoguesActive = false;
         //PauseController.SetPause(false);

@@ -34,6 +34,8 @@ public class NightManager : MonoBehaviour
 
     [SerializeField] private PlayerMovement movement;
 
+    public NightConfig CurrentConfig => currentConfig;
+
     public bool IsTimeFrozen { get; set; }
 
 

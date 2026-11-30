@@ -63,6 +63,9 @@ TagManager:
   - name: Decor
     uniqueID: 1733638753
     locked: 0
+  - name: Ui
+    uniqueID: 2315362247
+    locked: 0
   m_RenderingLayers:
   - Default
   m_MigratedRenderPipelines: []
