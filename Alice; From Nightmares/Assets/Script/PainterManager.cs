@@ -2,10 +2,39 @@ using System.Collections;
 using System.Threading.Tasks;
 using UnityEngine;
 
+
+
 public class PainterManager : MonoBehaviour
 {
 
     public static PainterManager Instance;
+
+    private bool forceSpawnPainter;
+
+    [ContextMenu("DEBUG - Summon Painter")]
+
+    private void DebugSummonPainter()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        if (!isActive)
+        {
+            Debug.LogWarning("Painter is not active!");
+            return;
+        }
+
+        if (possessedPainting != null)
+        {
+            Debug.LogWarning("A painting is already possessed!");
+            return;
+        }
+
+        forceSpawnPainter = true;
+
+        Debug.Log("DEBUG: Painter summon requested!");
+    }
+
 
     [SerializeField] private Painting[] paintings;
 
@@ -42,6 +71,8 @@ public class PainterManager : MonoBehaviour
 
         isActive = true;
 
+        
+
         painterRoutine = StartCoroutine(PainterLoop());
     }
 
@@ -49,9 +80,17 @@ public class PainterManager : MonoBehaviour
     {
         while (isActive)
         {
+
             float delay = Random.Range(minDelay, maxDelay);
 
-            yield return new WaitForSeconds(delay);
+            while (delay > 0f && !forceSpawnPainter)
+            {
+                delay -= Time.deltaTime;
+                yield return null;
+            }
+
+            forceSpawnPainter = false;
+
 
             PossessRandomPainting();
 
@@ -146,6 +185,7 @@ public class PainterManager : MonoBehaviour
 
         possessedPainting.SetPossessed(true);
         possessionSource.Play();
+        DialogueManager.Instance.ShowSubtitle("There is something trying to break free from the painting. I need to find it.", 6f);
 
     }
 
@@ -181,6 +221,9 @@ public class PainterManager : MonoBehaviour
             StopCoroutine(painterRoutine);
             painterRoutine = null;
         }
+
+        isActive = false;
+        forceSpawnPainter = false;
 
         ClearPossession();
 

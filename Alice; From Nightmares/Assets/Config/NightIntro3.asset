@@ -16,8 +16,64 @@ MonoBehaviour:
   cybleNumber: 1
   entries: []
   dialogue:
-    isFloatingDialogue: 0
-    dialologueLines: []
+    isFloatingDialogue: 1
+    dialologueLines:
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Today, the doctor told me that I can go outside.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I feel nothing.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: It's not like I have anywhere to go anyway
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I walk out of the hospital.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: The sun shines brightly, though I can see. I don't feel anticipation
+        about it.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: The sound keeps playing in my head.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Right now I'm still hearing it.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Someone is crying.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Someone is screaming.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: There is no day in 365 days when I can be at peace.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I walk aimlessly.
+      sfx: 0
     onDialogueFinished:
       m_PersistentCalls:
         m_Calls: []

@@ -16,8 +16,53 @@ MonoBehaviour:
   cybleNumber: 1
   entries: []
   dialogue:
-    isFloatingDialogue: 0
-    dialologueLines: []
+    isFloatingDialogue: 1
+    dialologueLines:
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I can't do it.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: It won't stop.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: My body hurts.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I can't hear.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I can't see.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Everything is darkness.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Please stop...
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Just let me free...
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: From all these nightmares...
+      sfx: 0
     onDialogueFinished:
       m_PersistentCalls:
         m_Calls: []

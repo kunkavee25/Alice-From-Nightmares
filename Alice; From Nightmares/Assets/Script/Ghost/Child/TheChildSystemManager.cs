@@ -37,6 +37,9 @@ public class TheChildSystemManager : MonoBehaviour
 
     private void Start()
     {
+
+        
+
         if (player == null)
         {
             GameObject playerObject = GameObject.FindGameObjectWithTag(playerTag);
@@ -65,6 +68,8 @@ public class TheChildSystemManager : MonoBehaviour
 
         Debug.Log("CHILD: Spawning");
 
+        
+
         if (!theChild.SpawnRandomNode())
         {
             enabled = false;
@@ -78,6 +83,9 @@ public class TheChildSystemManager : MonoBehaviour
         isSearching = true;
 
         Debug.Log("CHILD: Search started");
+
+        DialogueManager.Instance.ShowSubtitle("\"Let's play together. Come find me.\"",5.5f);
+
     }
 
     private void Update()
@@ -104,7 +112,7 @@ public class TheChildSystemManager : MonoBehaviour
         if (childCollider != null)
             childCollider.enabled = false;
 
-        currentMinigameIndex = 2;
+        currentMinigameIndex = 0;
 
         BeginCurrentMinigame();
     }

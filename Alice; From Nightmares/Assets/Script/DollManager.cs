@@ -52,12 +52,11 @@ public class DollManager : MonoBehaviour
 
     private IEnumerator StartDollRoutine()
     {
-
         float delay = Random.Range(MinDelay, MaxDelay);
 
-        NightManager.Instance.IsTimeFrozen = true;
-
         yield return new WaitForSeconds(delay);
+
+        NightManager.Instance.IsTimeFrozen = true;
 
         Task transition = StartDollTransition();
 
@@ -68,9 +67,8 @@ public class DollManager : MonoBehaviour
             Debug.LogException(transition.Exception);
 
         startDollRoutine = null;
-
-
     }
+
 
     public async void StopDoll()
     {
@@ -122,7 +120,22 @@ public class DollManager : MonoBehaviour
 
         PauseController.SetPause(false);
 
-        DialogueManager.Instance.ShowSubtitle("The air is cold, the clock stops ticking", 3.5f);
+        if (basementOnly)
+        {
+            DialogueManager.Instance.ShowSubtitle(
+                "Something is waiting for me in the basement...",
+                5f
+            );
+        }
+        else
+        {
+            DialogueManager.Instance.ShowSubtitle(
+                "The air is cold... The clock has stopped ticking.",
+                5f
+            );
+        }
+
+
     }
 
 

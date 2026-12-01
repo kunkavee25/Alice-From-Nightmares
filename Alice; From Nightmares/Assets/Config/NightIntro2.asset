@@ -21,12 +21,67 @@ MonoBehaviour:
     - character:
         name: 
         icon: {fileID: 0}
-      line: dada
+      line: Everytime I look out of the window.
       sfx: 0
     - character:
         name: 
         icon: {fileID: 0}
-      line: aaaadadadad
+      line: I see the children playing.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: The only thing I can do is watching.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Living a live is already a nightmare.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: My eyes saw something I shouldn't have seen.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: My ears are hearing things.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Something always lurks behind the shadow
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: No one believe me.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I keep having the same nightmare.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Again and again.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: A never-ending nightmare that keeps destroying me.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Someone...
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Help me...
       sfx: 0
     onDialogueFinished:
       m_PersistentCalls:

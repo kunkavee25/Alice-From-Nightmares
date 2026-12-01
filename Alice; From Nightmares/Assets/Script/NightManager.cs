@@ -2,10 +2,32 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 public class NightManager : MonoBehaviour
 {
+
+    [ContextMenu("DEBUG - Defeat Child")]
+    private void DebugDefeatChild()
+    {
+        if (!Application.isPlaying) return;
+
+        OnChildDefeated();
+    }
+
+    [ContextMenu("DEBUG - Skip Current Night")]
+    private void DebugSkipNight()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        if (!isTimerRunning)
+            return;
+
+        EndNight();
+    }
+
 
     [Header("Time Setting")]
 
@@ -15,6 +37,8 @@ public class NightManager : MonoBehaviour
 
     [SerializeField] private NightConfig[] nightConfigs;
 
+
+    [SerializeField] private Dialogue endingDialogue;
     private NightConfig currentConfig;
     private static bool skipNightIntro = false;
     private int currentNightNumber;
@@ -41,12 +65,16 @@ public class NightManager : MonoBehaviour
 
     [SerializeField] private GameObject childSystem;
 
+    [SerializeField] private Volume TheChildVolume;
+
     public NightConfig CurrentConfig => currentConfig;
 
     [SerializeField] private GameObject gameOverPanel;
 
     private bool isGameOver;
 
+
+    [field: SerializeField]
     public bool IsTimeFrozen { get; set; }
 
 
@@ -137,6 +165,7 @@ public class NightManager : MonoBehaviour
 
 
         
+        IsTimeFrozen = false;
 
 
         isTimerRunning = false;
@@ -188,11 +217,18 @@ public class NightManager : MonoBehaviour
 
         if (isTimerRunning) return;
 
+        IsTimeFrozen = false;
+
         if (currentConfig.enableChild)
         {
             IsTimeFrozen = true;
+            AmbienceManager.Instance?.PauseAmbience();
             childSystem.SetActive(true);
+            StartCoroutine(FadeChildVolume(3f));
         }
+
+        isTimerRunning = true;
+
 
 
         isTimerRunning = true;
@@ -220,6 +256,27 @@ public class NightManager : MonoBehaviour
 
         Debug.Log($"Starting timer with {RemainingTime} seconds");
 
+    }
+
+    private IEnumerator FadeChildVolume(float duration)
+    {
+        float elapsed = 0f;
+        float startWeight = TheChildVolume.weight;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+
+            TheChildVolume.weight = Mathf.Lerp(
+                startWeight,
+                1f,
+                Mathf.Clamp01(elapsed / duration)
+            );
+
+            yield return null;
+        }
+
+        TheChildVolume.weight = 1f;
     }
 
     private IEnumerator SpawnGhosts()
@@ -381,8 +438,24 @@ public class NightManager : MonoBehaviour
 
             data.isGameComplete = true;
             SaveController.Instance.Savegame();
-
+            PlayEnding();
         }
+
+
+    }
+
+    private void PlayEnding()
+    {
+
+        SaveController.Instance.Data.isGameComplete = true;
+        SaveController.Instance.Savegame();
+
+        DialogueManager.Instance.StartDialogue(
+            endingDialogue,
+            ReturnToMainMenu
+        );
+
+
 
 
     }

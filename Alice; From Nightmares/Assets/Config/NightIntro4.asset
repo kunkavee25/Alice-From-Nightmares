@@ -16,8 +16,79 @@ MonoBehaviour:
   cybleNumber: 1
   entries: []
   dialogue:
-    isFloatingDialogue: 0
-    dialologueLines: []
+    isFloatingDialogue: 1
+    dialologueLines:
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: After that day.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I can't stop thinking about that day.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: It's the first time I don't suffer.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: It's the first time someone has talked to me without any thought in their
+        head.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: But the night is still cruel.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I still have nightmare.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I already know it.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I can't truly escape from it.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I can't.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Why...
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: It has to be like this...
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: I really want to see you.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Please.
+      sfx: 0
+    - character:
+        name: 
+        icon: {fileID: 0}
+      line: Come find me.
+      sfx: 0
     onDialogueFinished:
       m_PersistentCalls:
         m_Calls: []

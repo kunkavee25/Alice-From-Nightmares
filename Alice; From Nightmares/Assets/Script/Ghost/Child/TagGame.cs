@@ -154,6 +154,8 @@ public class TagGame : MonoBehaviour
         currentState = TagState.GhostChasesPlayer;
         phaseTimer = surviveTime;
         isRunning = true;
+
+        DialogueManager.Instance.ShowSubtitle("\"I will catch you. Run.\"",5.5f);
     }
 
     private void Update()
@@ -205,6 +207,10 @@ public class TagGame : MonoBehaviour
         giggleTimer = 0f;
 
         ghostAI.StartFleeing();
+
+        DialogueManager.Instance.ShowSubtitle("\"Now Catch me.\"", 5.5f);
+
+
 
 
     }

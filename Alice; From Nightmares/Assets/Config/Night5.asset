@@ -17,6 +17,10 @@ MonoBehaviour:
   nightCycle: 1
   activeGhosts: []
   isBossNight: 0
+  enableChild: 1
+  storyIndex: 0
   ghosts: []
   enablePainter: 0
   enableDoll: 0
+  dollRequiredInteractions: 0
+  dollBasementOnly: 0

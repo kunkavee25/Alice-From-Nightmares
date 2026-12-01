@@ -395,7 +395,7 @@ public class MusicalChairsGame : MonoBehaviour
 
     private void UpdateGhostAnimation(Transform ghost, float angle)
     {
-        Animator animator = ghost.GetComponent<Animator>();
+        Animator animator = ghost.GetComponentInChildren<Animator>();
 
         if (animator == null)
             return;
@@ -438,6 +438,8 @@ public class MusicalChairsGame : MonoBehaviour
             FinishGame();
             return;
         }
+
+        DialogueManager.Instance.ShowSubtitle("Please Z when the music stops.",4f);
 
         isResolving = false;
         waitingForInput = false;

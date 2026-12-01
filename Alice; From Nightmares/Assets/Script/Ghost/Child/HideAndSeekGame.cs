@@ -213,6 +213,8 @@ public class HideAndSeekGame : MonoBehaviour
         phaseTimer = ghostHidingTime;
         isRunning = true;
 
+        DialogueManager.Instance.ShowSubtitle("\"Wait. I'm going to hide.\"", 5.5f);
+
         Debug.Log("ผีกำลังเตรียมซ่อน ผู้เล่นยังขยับไม่ได้");
     }
 
@@ -241,6 +243,8 @@ public class HideAndSeekGame : MonoBehaviour
 
         // ปลดล็อกผู้เล่นให้เริ่มค้นหาผี
         SetPlayerMovement(true);
+
+        DialogueManager.Instance.ShowSubtitle("\"Now. Come find me.\"", 5.5f);
 
         Debug.Log("ผีซ่อนแล้ว ผู้เล่นเริ่มค้นหา");
     }
@@ -308,6 +312,8 @@ public class HideAndSeekGame : MonoBehaviour
         currentState = HideSeekState.Chasing;
         phaseTimer = searchTime;
         isRunning = true;
+
+        DialogueManager.Instance.ShowSubtitle("\"I will find you. Make sure you can see me.\"", 5.5f);
 
         Debug.Log("ผีเริ่มไล่ผู้เล่น!");
     }
