@@ -21,6 +21,8 @@ public class NightConfig : ScriptableObject
     public GameObject[] activeGhosts;
     public bool isBossNight;
 
+    public bool enableChild;
+
 
     public int storyIndex = 0;
 

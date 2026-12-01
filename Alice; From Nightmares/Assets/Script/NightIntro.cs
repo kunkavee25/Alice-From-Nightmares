@@ -54,59 +54,66 @@ public class NightIntro : MonoBehaviour
     }
 
 
-    public void PlayIntro(int night, int cycle)
+    public void PlayIntro(int night, int cycle, bool skipIntro = false)
     {
+
         currentNightNumber = night;
         currentCycleNumber = cycle;
 
         foreach (NightIntroData intro in nightIntros)
         {
-            if (intro.nightNumber == night && intro.cybleNumber == cycle)
+            if (intro.nightNumber == night &&
+                intro.cybleNumber == cycle)
             {
-
                 currentNightIntro = intro;
                 currentIdx = 0;
 
-                DialogueManager.Instance.StartDialogue(intro.dialogue,FinishIntro);
-
+                if (skipIntro)
+                {
+                    FinishIntro(true);
+                }
+                else
+                {
+                    DialogueManager.Instance.StartDialogue(
+                        intro.dialogue,
+                        () => FinishIntro(false)
+                    );
+                }
 
                 return;
-
             }
-
-            
-
         }
+
 
 
     }
 
-     private async void FinishIntro()
+     private async void FinishIntro(bool skipStory = false)
     {
 
 
         PauseController.SetPause(true);
 
-
         var config = NightManager.Instance.CurrentConfig;
 
-        if (config.storyIndex != 0)
+        if (!skipStory && config.storyIndex != 0)
         {
             await StoryTimelineManager.Instance
                 .PlayStory(config.storyIndex);
         }
 
-
         await IntroCinematic();
 
         AmbienceManager.PlayAmbience(preset);
 
-        await ScreenFader.instance.FadeIn(7f);
+        await ScreenFader.instance.FadeIn(skipStory ? 1f : 7f);
         await FadeVisualBar(1f);
 
         PauseController.SetPause(false);
 
         NightManager.Instance.StartTimer();
+
+
 
 
 

@@ -16,7 +16,7 @@ public class HideAndSeekGame : MonoBehaviour
     [Header("Player")]
     public string playerTag = "Player";
     public Transform player;
-    public Behaviour playerMovementScript;
+    public PlayerMovement playerMovementScript;
 
     [Header("Player Spawn Nodes")]
     public Node[] housePlayerSpawnNodes;
@@ -251,7 +251,7 @@ public class HideAndSeekGame : MonoBehaviour
 
     private IEnumerator GhostChasingRoundRoutine()
     {
-        SetPlayerMovement(true);
+        SetPlayerMovement(false);
         SetGhostVisible(true);
 
         if (ghostCollider != null)
@@ -289,7 +289,17 @@ public class HideAndSeekGame : MonoBehaviour
         if (startDelayAfterTeleport > 0f)
             yield return new WaitForSecondsRealtime(startDelayAfterTeleport);
 
-        // เปิด AI เฉพาะรอบที่ผีไล่ผู้เล่น
+        CapsuleCollider2D playerCollider =
+        player.GetComponentInChildren<CapsuleCollider2D>(true);
+
+        if (playerCollider != null)
+            playerCollider.enabled = true;
+
+        Physics2D.SyncTransforms();
+
+        SetPlayerMovement(true);
+
+        
         ghostAI.enabled = true;
         ghostAI.player = player;
 

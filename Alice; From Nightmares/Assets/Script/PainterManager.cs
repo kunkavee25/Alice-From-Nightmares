@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Threading.Tasks;
 using UnityEngine;
 
 public class PainterManager : MonoBehaviour
@@ -7,6 +8,12 @@ public class PainterManager : MonoBehaviour
     public static PainterManager Instance;
 
     [SerializeField] private Painting[] paintings;
+
+    [SerializeField] private SpiritEye spiritEye;
+
+    [SerializeField] private GameObject alicePainting;
+
+    private bool isGameOverSequence;
 
     [SerializeField] private float minDelay = 20f;
     [SerializeField] private float maxDelay = 40f;
@@ -56,6 +63,18 @@ public class PainterManager : MonoBehaviour
                 if (!PauseController.IsGamePaused)
                 {
                     RemainingTime -= Time.deltaTime;
+
+                    float darkness = 1f - (RemainingTime / timeLimit);
+
+
+                    foreach (Painting painting in paintings)
+                    {
+                        if (painting != null)
+                            painting.SetDarkness(darkness);
+                    }
+
+
+
                 }
 
                 yield return null;
@@ -74,8 +93,37 @@ public class PainterManager : MonoBehaviour
     }
 
 
-    private void OnPainterTimeout()
+    private async void OnPainterTimeout()
     {
+
+        if (isGameOverSequence) return;
+
+
+        isGameOverSequence = true;
+        spiritEye.ForceCloseEye();
+        VolumeController.Instance.ResetAllVolumes();
+
+
+        PauseController.SetPause(true);
+        NightManager.Instance.IsTimeFrozen = true;
+
+        possessionSource.Stop();
+        AmbienceManager.Instance?.PauseAmbience();
+
+        await ScreenFader.instance.FadeOut(0.5f);
+
+        alicePainting.SetActive(true);
+
+        await ScreenFader.instance.FadeIn(0.5f);
+
+        await Task.Delay(3000);
+
+        if (this == null) return;
+
+        NightManager.Instance.GameOver();
+
+
+
 
         Debug.Log("DEAD DEAD DEAD PAINTER KILEED!");
 
@@ -106,10 +154,21 @@ public class PainterManager : MonoBehaviour
         possessionSource.Stop();
 
         if (possessedPainting == null)
+
             return;
 
+        ResetPaintingVisuals();
         possessedPainting.SetPossessed(false);
         possessedPainting = null;
+    }
+
+    private void ResetPaintingVisuals()
+    {
+        foreach (Painting painting in paintings)
+        {
+            if (painting != null)
+                painting.SetDarkness(0f);
+        }
     }
 
     public void StopPainter()

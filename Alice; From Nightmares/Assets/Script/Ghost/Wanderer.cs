@@ -42,7 +42,10 @@ public class Wanderer : NPC_Controller
 
         if (targetNode != null && TeleportToNode(targetNode))
         {
-            teleportSource.Play();
+
+            if (teleportSource != null)
+                teleportSource.Play();
+
             cooldownTimer = teleportCooldown;
 
 

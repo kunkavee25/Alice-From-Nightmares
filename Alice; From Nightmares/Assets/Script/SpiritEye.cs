@@ -25,6 +25,8 @@ public class SpiritEye : MonoBehaviour
     private bool isCooldown = false;
 
     public float VisionGauge = 100f;
+    public float OriginalGauge = 100f;
+    
 
     [Header("UI SETTING")]
 
@@ -37,18 +39,24 @@ public class SpiritEye : MonoBehaviour
 
     void Start()
     {
+        
         isLeftEye = false;
+        VisionGauge = OriginalGauge;
+        UpdateVision();
     }
 
  
     void Update()
     {
 
+        if (PauseController.IsGamePaused) return;
+
+
         float targetWeight = isLeftEye ? 1f : 0f;
 
         LeftEyeVolume.weight = Mathf.MoveTowards(LeftEyeVolume.weight, targetWeight, TransitionSpeed * Time.deltaTime);
 
-        UpdateVision();
+        
 
         if (isCooldown)
         {
@@ -78,7 +86,7 @@ public class SpiritEye : MonoBehaviour
 
         VisionGauge += direction * Time.deltaTime;
 
-        VisionGauge = Mathf.Clamp(VisionGauge, 0f, 100f);
+        VisionGauge = Mathf.Clamp(VisionGauge, 0f, OriginalGauge);
 
             
         if (VisionGauge <= 0 && isLeftEye)
@@ -92,12 +100,40 @@ public class SpiritEye : MonoBehaviour
 
         }
 
+        UpdateVision();
 
-        
 
 
-        
+
+
+
     }
+
+    public void RefillGauge()
+    {
+
+
+        VisionGauge = OriginalGauge;
+
+        isCooldown = false;
+        CoolDownTimer = 0f;
+
+        UpdateVision();
+
+
+
+    }
+
+
+    public void ForceCloseEye()
+    {
+        isLeftEye = false;
+
+        LeftEyeVolume.weight = 0f;
+
+        AmbienceManager.SetLeftEyeAmbience(false);
+    }
+
 
     private void StartCooldown()
     {
@@ -110,9 +146,13 @@ public class SpiritEye : MonoBehaviour
     private void UpdateVision()
     {
 
-        VisionGaugeFill.fillAmount = VisionGauge / 100f;
 
-        VisionGaugeFill.color = isCooldown ? cooldownColor : normalColor;
+        VisionGaugeFill.fillAmount = VisionGauge / OriginalGauge;
+
+        VisionGaugeFill.color = isCooldown
+            ? cooldownColor
+            : normalColor;
+
 
 
     }
@@ -121,9 +161,13 @@ public class SpiritEye : MonoBehaviour
 
     
 
+    
+
 
     public void ShiftEye(InputAction.CallbackContext context)
     {
+
+        if (PauseController.IsGamePaused) return;
 
         if (isCooldown) return;
 

@@ -9,6 +9,10 @@ public class AmbienceManager : MonoBehaviour
 
     [SerializeField] private AudioSource[] ambienceSource;
 
+
+    
+
+
     void Start()
     {
         
@@ -65,7 +69,17 @@ public class AmbienceManager : MonoBehaviour
 
     }
 
-    public static void PauseAmbience()
+    public void ResumeAmbience()
+    {
+        foreach (AudioSource source in ambienceSource)
+        {
+            if (source != null)
+                source.UnPause();
+        }
+    }
+
+
+    public void PauseAmbience()
     {
 
         if (Instance == null) return;

@@ -224,7 +224,7 @@ public class MusicalChairsGame : MonoBehaviour
             {
                 isPlayingMusic = false;
 
-                music.Stop();
+                music.Pause();
 
                 StopAllAnimations();
 
@@ -449,7 +449,7 @@ public class MusicalChairsGame : MonoBehaviour
 
         ArrangeParticipants();
 
-        music.Stop();
+        
 
         int currentRound = totalGhosts - remainingGhosts;
 
@@ -461,8 +461,13 @@ public class MusicalChairsGame : MonoBehaviour
         currentFadeHoldDuration = setting.fadeHoldDuration;
         currentFadeInDuration = setting.fadeInDuration;
 
-        if (setting.musicClip != null)
+
+        bool clipChanged = setting.musicClip != null &&
+                   setting.musicClip != music.clip;
+
+        if (clipChanged)
             music.clip = setting.musicClip;
+
 
         if (music.clip == null)
         {
@@ -482,9 +487,21 @@ public class MusicalChairsGame : MonoBehaviour
             music.loop = false;
         }
 
-        music.Play();
+
+        if (currentRound == 0 || clipChanged ||
+    currentMusicEndMode == MusicEndMode.WaitForSongEnd)
+        {
+            music.Play();
+        }
+        else
+        {
+            music.UnPause();
+        }
 
         isPlayingMusic = true;
+
+
+        
     }
 
     private RoundMusicSetting GetRoundSetting(int roundIndex)

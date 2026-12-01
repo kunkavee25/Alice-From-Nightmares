@@ -6,6 +6,7 @@ public class Painting : MonoBehaviour,IInteractable
     public bool IsPossessed { get; private set; }
 
     [SerializeField] private GameObject outline;
+    [SerializeField] private SpriteRenderer blackOverlay;
     [SerializeField] private Sprite normalPicture;
     [SerializeField] private Sprite possessedPicture;
 
@@ -28,6 +29,23 @@ public class Painting : MonoBehaviour,IInteractable
         IsPossessed = possessed;
         
     }
+
+    public void SetDarkness(float amount)
+    {
+        if (blackOverlay == null)
+        {
+            Debug.LogError($"{name}: Missing overlay!", this);
+            return;
+        }
+
+        blackOverlay.color = new Color(
+            0f, 0f, 0f, Mathf.Clamp01(amount)
+        );
+
+        Debug.Log($"{name} -> {blackOverlay.transform.parent.name}: {amount}");
+
+    }
+
 
     public void Interact()
     {

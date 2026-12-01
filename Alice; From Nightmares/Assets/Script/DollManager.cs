@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class DollManager : MonoBehaviour
 {
@@ -16,8 +17,10 @@ public class DollManager : MonoBehaviour
     [SerializeField] private Transform TPbackPos;
     [SerializeField] private Transform player;
 
+    [SerializeField] private Volume dollVolume;
 
-    
+
+
 
     private bool isCompleting;
 
@@ -49,20 +52,29 @@ public class DollManager : MonoBehaviour
 
     private IEnumerator StartDollRoutine()
     {
+
         float delay = Random.Range(MinDelay, MaxDelay);
 
         NightManager.Instance.IsTimeFrozen = true;
 
         yield return new WaitForSeconds(delay);
 
-        SpawnDoll();
+        Task transition = StartDollTransition();
+
+        while (!transition.IsCompleted)
+            yield return null;
+
+        if (transition.IsFaulted)
+            Debug.LogException(transition.Exception);
 
         startDollRoutine = null;
 
+
     }
 
-    public void StopDoll()
+    public async void StopDoll()
     {
+
         if (startDollRoutine != null)
         {
             StopCoroutine(startDollRoutine);
@@ -71,18 +83,55 @@ public class DollManager : MonoBehaviour
 
         isActive = false;
 
-        NightManager.Instance.IsTimeFrozen = false;
+        PauseController.SetPause(true);
+
+        await ScreenFader.instance.FadeOut();
 
         if (activeDoll != null)
         {
             Destroy(activeDoll);
             activeDoll = null;
         }
+
+        dollVolume.weight = 0f;
+
+        AmbienceManager.Instance?.ResumeAmbience();
+
+        await ScreenFader.instance.FadeIn();
+
+        NightManager.Instance.IsTimeFrozen = false;
+
+        PauseController.SetPause(false);
+
+
     }
+
+    private async Task StartDollTransition()
+    {
+        PauseController.SetPause(true);
+
+        await ScreenFader.instance.FadeOut();
+
+        AmbienceManager.Instance?.PauseAmbience();
+
+        dollVolume.weight = 1f;
+
+        SpawnDoll();
+
+        await ScreenFader.instance.FadeIn();
+
+        PauseController.SetPause(false);
+
+        DialogueManager.Instance.ShowSubtitle("The air is cold, the clock stops ticking", 3.5f);
+    }
+
 
 
     private void SpawnDoll()
     {
+
+        AmbienceManager.Instance.PauseAmbience();
+
         Transform[] points = basementOnly
             ? basementSpawnPoints
             : houseSpawnPoints;
@@ -121,35 +170,56 @@ public class DollManager : MonoBehaviour
 
     }
 
+
     public async void OnDollFound()
     {
-
         if (!isActive || isCompleting) return;
 
+        isCompleting = true;
         interactionCount++;
+
+        PauseController.SetPause(true);
 
         Debug.Log($"Doll found: {interactionCount}/{requiredInteractions}");
 
+        await ScreenFader.instance.FadeOut(0.5f);
+
         if (interactionCount >= requiredInteractions)
         {
-            isCompleting = true;
-
             if (basementOnly)
             {
-                await FadeTransition();
+                dollVolume.weight = 0f;
+                AmbienceManager.Instance?.ResumeAmbience();
             }
 
             CompleteEncounter();
 
-            isCompleting = false;
-            return;
+            await ScreenFader.instance.FadeIn(0.5f);
+
+            DialogueManager.Instance.ShowSubtitle(
+                "I can't feel its presence anymore."
+            );
+        }
+        else
+        {
+            SpawnDoll();
+
+            await ScreenFader.instance.FadeIn(0.5f);
+
+            DialogueManager.Instance.ShowSubtitle(
+                "It's gone, but I can still feel its presence."
+            );
         }
 
-        SpawnDoll();
+        PauseController.SetPause(false);
 
-
-
+        isCompleting = false;
     }
+
+
+
+
+
 
     private async Task FadeTransition()
     {

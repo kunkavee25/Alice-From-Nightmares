@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class NightManager : MonoBehaviour
 {
@@ -15,12 +16,14 @@ public class NightManager : MonoBehaviour
     [SerializeField] private NightConfig[] nightConfigs;
 
     private NightConfig currentConfig;
-
+    private static bool skipNightIntro = false;
     private int currentNightNumber;
     private int currentCycleNumber;
 
     private List<GameObject> activeGhosts = new();
     private Coroutine spawnRoutine;
+
+
 
     [SerializeField] private Node[] ghostSpawnNodes;
 
@@ -34,7 +37,15 @@ public class NightManager : MonoBehaviour
 
     [SerializeField] private PlayerMovement movement;
 
+    [SerializeField] private AudioSource Gameoversource;
+
+    [SerializeField] private GameObject childSystem;
+
     public NightConfig CurrentConfig => currentConfig;
+
+    [SerializeField] private GameObject gameOverPanel;
+
+    private bool isGameOver;
 
     public bool IsTimeFrozen { get; set; }
 
@@ -124,6 +135,10 @@ public class NightManager : MonoBehaviour
     public void PrepareNight(int night, int cycle)
     {
 
+
+        
+
+
         isTimerRunning = false;
 
         currentNightNumber = night;
@@ -161,7 +176,10 @@ public class NightManager : MonoBehaviour
 
         movement.SetFacing(FacingDirection.Down);
 
-        NightIntro.Instance.PlayIntro(night, cycle);
+        bool isRetry = skipNightIntro;
+        skipNightIntro = false;
+
+        NightIntro.Instance.PlayIntro(night, cycle, isRetry);
     }
 
 
@@ -170,9 +188,19 @@ public class NightManager : MonoBehaviour
 
         if (isTimerRunning) return;
 
+        if (currentConfig.enableChild)
+        {
+            IsTimeFrozen = true;
+            childSystem.SetActive(true);
+        }
+
+
         isTimerRunning = true;
 
         StartCoroutine(SpawnGhosts());
+
+        
+
 
         if (currentConfig.enablePainter)
         {
@@ -257,10 +285,62 @@ public class NightManager : MonoBehaviour
         activeGhosts.Clear();
     }
 
+    public void GameOver()
+    {
+        if (isGameOver) return;
+
+        isGameOver = true;
+
+        Gameoversource.Play();
+
+        isTimerRunning = false;
+        IsTimeFrozen = true;
+        playerSpiritEye.ForceCloseEye();
+        playerSpiritEye.RefillGauge();
+
+        AmbienceManager.Instance.PauseAmbience();
+
+        PauseController.SetPause(true);
+
+        Time.timeScale = 0f;
+        gameOverPanel.SetActive(true);
+    }
+
+    public void RetryNight()
+    {
+        Time.timeScale = 1f;
+        skipNightIntro = true;
+        PauseController.SetPause(false);
+        playerSpiritEye.ForceCloseEye();
+
+        SceneManager.LoadScene(
+            SceneManager.GetActiveScene().name
+        );
+    }
+
+    public void ReturnToMainMenu()
+    {
+        Time.timeScale = 1f;
+        PauseController.SetPause(false);
+
+        SceneManager.LoadScene("MainMenu");
+    }
+
+
+
+    public void OnChildDefeated()
+    {
+        EndNight();
+    }
 
     async void EndNight()
     {
         Debug.Log("END NIGHT CALLED");
+
+
+        playerSpiritEye.ForceCloseEye();
+
+        playerSpiritEye.RefillGauge();
 
         isTimerRunning = false;
 
@@ -275,7 +355,7 @@ public class NightManager : MonoBehaviour
         await Task.WhenAll(fadeoutTask, FadevisualBarTask);
         PauseController.SetPause(true);
 
-        AmbienceManager.PauseAmbience();
+        AmbienceManager.Instance.PauseAmbience();
 
         var data = SaveController.Instance.Data;
 

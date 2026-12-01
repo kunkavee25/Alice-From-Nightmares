@@ -14,70 +14,96 @@ public class ScreenFader : MonoBehaviour
     private CinemachinePositionComposer positionComposer;
     Vector3 originalDamping;
 
-    
     private void Awake()
     {
+        if (instance != null && instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
 
-        if (instance == null) instance = this;
-        else Destroy(gameObject);
+        instance = this;
 
         if (vcam != null)
         {
-            positionComposer = vcam.GetComponent<CinemachinePositionComposer>();
+            positionComposer =
+                vcam.GetComponent<CinemachinePositionComposer>();
         }
 
-        if (positionComposer == null)
+        if (positionComposer != null)
         {
-            Debug.LogError("CinemachinePositionComposer component is missing");
+            originalDamping = positionComposer.Damping;
         }
-
-
-        originalDamping = positionComposer.Damping;
-
-        
-
+        else
+        {
+            Debug.LogError(
+                "CinemachinePositionComposer component is missing"
+            );
+        }
     }
+
+    private void OnDestroy()
+    {
+        if (instance == this)
+            instance = null;
+    }
+
+
+
 
     async Task Fade(float targetTransparency, float duration)
     {
 
-        float start = canvasGroup.alpha, t = 0;
+        if (this == null || canvasGroup == null)
+            return;
 
+        float start = canvasGroup.alpha;
+        float t = 0f;
 
         while (t < duration)
         {
+            if (this == null || canvasGroup == null)
+                return;
 
-            t += Time.deltaTime;
-            canvasGroup.alpha = Mathf.Lerp(start, targetTransparency, t / duration);
+            t += Time.unscaledDeltaTime;
+
+            canvasGroup.alpha = Mathf.Lerp(
+                start,
+                targetTransparency,
+                t / duration
+            );
 
             await Task.Yield();
-
         }
 
+        if (this == null || canvasGroup == null)
+            return;
+
         canvasGroup.alpha = targetTransparency;
+
 
 
     }
 
     public async Task FadeOut(float? duration = null)
     {
+        await Fade(1f, duration ?? fadeDuration);
 
-        await Fade(1,duration ?? fadeDuration);
+        if (this == null) return;
+
         SetDamping(Vector3.zero);
-
-
-
     }
 
     public async Task FadeIn(float? duration = null)
     {
+        await Fade(0f, duration ?? fadeDuration);
 
-        await Fade(0, duration ?? fadeDuration);
+        if (this == null) return;
+
         SetDamping(originalDamping);
-
-
-
     }
+
+
 
     void SetDamping(Vector3 d)
     {

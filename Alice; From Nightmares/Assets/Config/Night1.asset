@@ -17,7 +17,8 @@ MonoBehaviour:
   nightCycle: 1
   activeGhosts: []
   isBossNight: 0
-  storyIndex: 1
+  enableChild: 0
+  storyIndex: 3
   ghosts:
   - ghostPrefab: {fileID: 7734354288098139042, guid: ac99d23ad94c07843b29ef53213a3c01, type: 3}
     spawnDelay: 10
@@ -25,7 +26,7 @@ MonoBehaviour:
     spawnDelay: 10
   - ghostPrefab: {fileID: 251890387496755686, guid: 17b62a5f2af75154b8557520da93461e, type: 3}
     spawnDelay: 10
-  enablePainter: 0
+  enablePainter: 1
   enableDoll: 1
-  dollRequiredInteractions: 1
-  dollBasementOnly: 1
+  dollRequiredInteractions: 3
+  dollBasementOnly: 0

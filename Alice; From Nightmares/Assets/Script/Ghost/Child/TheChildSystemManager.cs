@@ -18,6 +18,8 @@ public class TheChildSystemManager : MonoBehaviour
 
     [Header("Minigames")]
     [SerializeField] private MusicalChairsGame musicalChairs;
+
+    [SerializeField] private NightManager nightManager;
     [SerializeField] private TagGame tagGame;
     [SerializeField] private HideAndSeekGame hideAndSeek;
 
@@ -57,7 +59,11 @@ public class TheChildSystemManager : MonoBehaviour
             return;
         }
 
+        Debug.Log("CHILD: Initializing");
+
         theChild.Initialize(this);
+
+        Debug.Log("CHILD: Spawning");
 
         if (!theChild.SpawnRandomNode())
         {
@@ -65,8 +71,13 @@ public class TheChildSystemManager : MonoBehaviour
             return;
         }
 
+        Debug.Log("CHILD: Spawn successful");
+
+
         searchTimer = searchTime;
         isSearching = true;
+
+        Debug.Log("CHILD: Search started");
     }
 
     private void Update()
@@ -93,7 +104,7 @@ public class TheChildSystemManager : MonoBehaviour
         if (childCollider != null)
             childCollider.enabled = false;
 
-        currentMinigameIndex = 0;
+        currentMinigameIndex = 2;
 
         BeginCurrentMinigame();
     }
@@ -152,16 +163,19 @@ public class TheChildSystemManager : MonoBehaviour
 
     public void FailGame()
     {
-        if (gameEnded)
-            return;
+
+        if (gameEnded) return;
 
         gameEnded = true;
         isSearching = false;
         isPlayingMinigame = false;
 
-        PauseController.SetPause(false);
+        StopAllCoroutines();
 
-        SceneManager.LoadScene(mainMenuSceneName);
+        nightManager.GameOver();
+
+
+
     }
 
     public void TeleportPlayerToRandomNode(Node[] spawnNodes, Action<bool> onComplete)
@@ -189,31 +203,33 @@ public class TheChildSystemManager : MonoBehaviour
     }
 
     private IEnumerator TeleportPlayerRoutine(
-        Node[] spawnNodes,
-        Action<bool> onComplete)
+    Node[] spawnNodes,
+    Action<bool> onComplete)
     {
         PauseController.SetPause(true);
 
         yield return null;
 
-        Node targetNode = spawnNodes[Random.Range(0, spawnNodes.Length)];
+        Node targetNode = spawnNodes[
+            Random.Range(0, spawnNodes.Length)
+        ];
 
         Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
 
         if (rb != null)
-        {
             rb.linearVelocity = Vector2.zero;
-            rb.position = targetNode.transform.position;
-        }
-        else
-        {
-            player.position = targetNode.transform.position;
-        }
 
+        player.position = targetNode.transform.position;
+
+        Physics2D.SyncTransforms();
+
+        yield return new WaitForSecondsRealtime(0.5f);
         yield return new WaitForFixedUpdate();
 
         PauseController.SetPause(false);
 
         onComplete?.Invoke(true);
     }
+
+
 }

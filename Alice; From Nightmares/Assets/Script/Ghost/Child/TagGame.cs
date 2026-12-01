@@ -4,7 +4,17 @@ using System.Threading.Tasks;
 using UnityEngine;
 
 public class TagGame : MonoBehaviour
+
+
+
 {
+
+    [Header("Ghost Sound")]
+    [SerializeField] private AudioSource giggleSource;
+    [SerializeField] private float giggleInterval = 3f;
+
+    private float giggleTimer;
+
     public enum TagState
     {
         Countdown,
@@ -166,22 +176,37 @@ public class TagGame : MonoBehaviour
 
             case TagState.PlayerChasesGhost:
 
-            if (phaseTimer <= 0f)
-                ReturnToMainMenu();
+                giggleTimer -= Time.deltaTime;
 
-            break;
+                if (giggleTimer <= 0f)
+                {
+                    if (giggleSource != null)
+                        giggleSource.Play();
+
+                    giggleTimer = giggleInterval;
+                }
+
+                if (phaseTimer <= 0f)
+                    FinishGame(false);
+
+                break;
         }
     }
 
     private void StartPlayerChasePhase()
     {
+
         if (ghostAI == null)
             return;
 
         currentState = TagState.PlayerChasesGhost;
         phaseTimer = hunterTimeLimit;
 
+        giggleTimer = 0f;
+
         ghostAI.StartFleeing();
+
+
     }
 
     private Node GetRandomNode(Node[] nodes)

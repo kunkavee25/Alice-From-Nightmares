@@ -1,7 +1,11 @@
+using System.Threading.Tasks;
 using UnityEngine;
 
 public class Seeker : MonoBehaviour
 {
+
+    [SerializeField] private GhostContact ghostContact;
+
     [Header("References")]
     public Transform player;
     public SpiritEye playerSpiritEye;
@@ -35,6 +39,10 @@ public class Seeker : MonoBehaviour
     private Vector2 previousPlayerPosition;
     private SpriteRenderer[] visualRenderers;
 
+    [SerializeField] private AudioSource teleportSource;
+
+    private bool isTeleporting;
+
     public bool IsRedLight => isRedLight;
 
     private void Start()
@@ -54,6 +62,9 @@ public class Seeker : MonoBehaviour
     {
         UpdateVisibility();
 
+        if (isTeleporting) return;
+
+
         if (player == null || Astarmanager.instance == null)
             return;
 
@@ -69,8 +80,14 @@ public class Seeker : MonoBehaviour
                          IsPlayerInsideViewCone() &&
                          HasLineOfSight();
 
-        if (isChasing && teleportTimer <= 0f && TeleportCloser())
-            teleportTimer = teleportInterval;
+        if (isChasing && teleportTimer <= 0f && !isTeleporting)
+        {
+
+            TryTeleport();
+
+        }
+            
+                
     }
 
     private void UpdateLightPhase()
@@ -83,6 +100,18 @@ public class Seeker : MonoBehaviour
             SetRedLight(false);
     }
 
+    private async void TryTeleport()
+    {
+
+        bool success = await TeleportCloser();
+
+        if (this == null) return;
+
+        if (success)
+            teleportTimer = teleportInterval;
+
+    }
+
     private void SetRedLight(bool red)
     {
         isRedLight = red;
@@ -90,11 +119,17 @@ public class Seeker : MonoBehaviour
 
         if (eyesOpenVisual != null)
             eyesOpenVisual.SetActive(red);
+
         
 
 
         if (eyesClosedVisual != null)
             eyesClosedVisual.SetActive(!red);
+
+        if (ghostContact != null)
+            ghostContact.SetCanCatchPlayer(red);
+
+
 
         Debug.Log(red ? "RED LIGHT" : "GREEN LIGHT");
     }
@@ -155,8 +190,12 @@ public class Seeker : MonoBehaviour
         return nodeSet;
     }
 
-    private bool TeleportCloser()
+    private async Task<bool> TeleportCloser()
     {
+
+        if (isTeleporting)
+            return false;
+
         string targetSet = GetTargetNodeSet();
         Node targetNode = null;
         float shortestDistance = Mathf.Infinity;
@@ -195,11 +234,39 @@ public class Seeker : MonoBehaviour
         if (targetNode == null)
             return false;
 
-        transform.position = targetNode.transform.position;
-        nodeSet = targetNode.nodeSet;
+        isTeleporting = true;
 
-        Debug.Log("Seeker Teleport ไปยัง " + targetNode.name);
-        return true;
+        try
+        {
+            if (teleportSource != null)
+                teleportSource.Play();
+
+            await ScreenFader.instance.FadeOut(0.15f);
+
+            if (this == null || targetNode == null)
+                return false;
+
+            transform.position = targetNode.transform.position;
+            nodeSet = targetNode.nodeSet;
+
+            if (ScreenFader.instance == null)
+                return false;
+
+            await ScreenFader.instance.FadeIn(0.15f);
+
+            if (this == null)
+                return false;
+
+            return true;
+
+
+        }
+        finally
+        {
+            isTeleporting = false;
+        }
+
+
     }
 
     private void UpdateVisibility()
